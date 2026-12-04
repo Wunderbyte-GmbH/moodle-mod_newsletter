@@ -26,6 +26,8 @@ namespace mod_newsletter\subscription;
 use user_selector_base;
 defined('MOODLE_INTERNAL') || die();
 
+// This file is included from inside a method, where $CFG is not in scope otherwise.
+global $CFG;
 require_once($CFG->dirroot . '/user/selector/lib.php');
 require_once($CFG->dirroot . '/mod/newsletter/lib.php');
 

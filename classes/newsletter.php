@@ -1078,19 +1078,25 @@ class newsletter implements renderable {
         $newurl->params($params);
 
         require_once(dirname(__FILE__) . '/subscription/subscriptions_admin_form.php');
-        $cohorts = \cohort_get_available_cohorts($this->get_context());
+        // Same cohorts as the form offers: without enrolled members the form has no cohort list.
+        $cohorts = \cohort_get_available_cohorts(
+            \context_course::instance($this->get_course()->id),
+            COHORT_WITH_ENROLLED_MEMBERS_ONLY
+        );
         if (!empty($cohorts)) {
             $mform = new \mod_newsletter\subscription\mod_newsletter_subscriptions_admin_form(
                 null,
                 ['id' => $this->get_course_module()->id, 'course' => $this->get_course()]
             );
             if ($data = $mform->get_data()) {
+                // A multi-select with nothing selected is not submitted at all.
+                $cohortids = $data->cohorts ?? [];
                 if (isset($data->subscribe)) {
-                    foreach ($data->cohorts as $cohortid) {
+                    foreach ($cohortids as $cohortid) {
                         $this->subscribe_cohort($cohortid);
                     }
                 } else if (isset($data->unsubscribe)) {
-                    foreach ($data->cohorts as $cohortid) {
+                    foreach ($cohortids as $cohortid) {
                         $this->unsubscribe_cohort($cohortid);
                     }
                 } else {
