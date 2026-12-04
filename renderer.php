@@ -174,7 +174,7 @@ class mod_newsletter_renderer extends plugin_renderer_base {
             );
         }
         $link .= html_writer::start_tag('span');
-        $link .= $issue->title . " (" . userdate($issue->publishon, '%d %B %Y') . ")";
+        $link .= format_string($issue->title) . " (" . userdate($issue->publishon, '%d %B %Y') . ")";
         $link .= html_writer::end_tag('span');
         $url = new moodle_url(
             '/mod/newsletter/view.php',
@@ -312,7 +312,7 @@ class mod_newsletter_renderer extends plugin_renderer_base {
             'span',
             ['class' => 'mod-newsletter__navigation-bar__title']
         );
-        $output .= "{$navigationbar->currentissue->title}";
+        $output .= format_string($navigationbar->currentissue->title);
         $output .= html_writer::end_tag('span');
         $output .= $nextissuelink;
         $output .= $lastissuelink;
@@ -338,6 +338,10 @@ class mod_newsletter_renderer extends plugin_renderer_base {
                 '/mod/newsletter/view.php',
                 ['id' => $button->cmid, 'action' => $button->action]
             );
+        }
+        if ($button->action === NEWSLETTER_ACTION_DUPLICATE_ISSUE) {
+            // Duplicating changes data right away.
+            $url->param('sesskey', sesskey());
         }
         $output = html_writer::start_tag('div', ['class' => 'mod-newsletter__action-link']);
         $output .= html_writer::link($url, $button->label, ['class' => 'btn btn-primary m-2']);
@@ -507,7 +511,7 @@ class mod_newsletter_renderer extends plugin_renderer_base {
                     case NEWSLETTER_SUBSCRIPTION_LIST_COLUMN_EMAIL:
                         $content = html_writer::link(
                             "mailto:{$subscription->email}",
-                            $subscription->email,
+                            s($subscription->email),
                             ['target' => '_blank']
                         );
                         break;
@@ -517,7 +521,7 @@ class mod_newsletter_renderer extends plugin_renderer_base {
                             ['id' => $subscription->userid]
                         );
                         $name = fullname($subscription);
-                        $content = html_writer::link($profileurl, $name);
+                        $content = html_writer::link($profileurl, s($name));
                         break;
                     case NEWSLETTER_SUBSCRIPTION_LIST_COLUMN_HEALTH:
                         $content = get_string("health_{$subscription->health}", 'newsletter');

@@ -64,4 +64,34 @@ class mod_newsletter_generator extends testing_module_generator {
 
         return parent::create_instance($record, (array) $options);
     }
+
+    /**
+     * Create an issue of a newsletter instance.
+     *
+     * @param array|stdClass $record issue fields; newsletterid is required
+     * @return stdClass the created issue record
+     */
+    public function create_issue($record): stdClass {
+        global $DB;
+
+        $record = (object) (array) $record;
+        $defaults = [
+            'title' => 'Test issue',
+            'htmlcontent' => '<p>Test issue content</p>',
+            'stylesheetid' => NEWSLETTER_DEFAULT_STYLESHEET,
+            'publishon' => time() - DAYSECS,
+            'delivered' => NEWSLETTER_DELIVERY_STATUS_DELIVERED,
+            'toc' => 0,
+            'userfilter' => '',
+            'timecreated' => time(),
+            'timemodified' => time(),
+        ];
+        foreach ($defaults as $name => $value) {
+            if (!isset($record->$name)) {
+                $record->$name = $value;
+            }
+        }
+        $record->id = $DB->insert_record('newsletter_issues', $record);
+        return $record;
+    }
 }

@@ -55,6 +55,8 @@ final class cohort_subscription_test extends \advanced_testcase {
         require_once($CFG->dirroot . '/cohort/lib.php');
         require_once($CFG->dirroot . '/mod/newsletter/classes/subscription/subscriptions_admin_form.php');
         $this->resetAfterTest();
+        // Newsletter objects are cached per context id, which the test database reuses.
+        \mod_newsletter_instance_store::unregister();
         $this->setAdminUser();
 
         $this->course = $this->getDataGenerator()->create_course();

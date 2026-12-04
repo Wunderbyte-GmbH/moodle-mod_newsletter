@@ -101,8 +101,12 @@ class bounceprocessor extends Handler {
         if (isset($conf->service) AND $conf->service == "pop3") {
             $this->setImapMailboxService(false);
         }
-        if (isset($conf->service_option)) {
-            $this->setMailboxSecurity = $conf->service_option;
+        if (!empty($conf->service_option) && in_array($conf->service_option, ['tls', 'ssl', 'notls'], true)) {
+            $this->setMailboxSecurity($conf->service_option);
+            if ($conf->service_option !== 'notls') {
+                // An encrypted connection is only worth it with a checked certificate.
+                $this->setMailboxCertValidate();
+            }
         }
         if (isset($conf->debug)) {
             $cwsDebug->setDebugVerbose();
@@ -170,7 +174,7 @@ class bounceprocessor extends Handler {
                         // Guesss the issue id the last guess is the latest issue.
                         if (!empty($this->issues)) {
                             foreach ($this->issues as $key => $value) {
-                                if (preg_match("/" . $value->title . "/", $subject) == 1) {
+                                if (preg_match('/' . preg_quote($value->title, '/') . '/', $subject) == 1) {
                                     $issueid = $key;
                                     break;
                                 }

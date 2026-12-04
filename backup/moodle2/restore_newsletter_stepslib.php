@@ -93,6 +93,8 @@ class restore_newsletter_activity_structure_step extends restore_activity_struct
         // TODO: MDL-0000 stylesheetid needs to be remapped on restore.
 
         $data->newsletterid = $this->get_new_parentid('newsletter');
+        // The filter's field names end up in SQL: keep only valid conditions from the backup file.
+        $data->userfilter = \mod_newsletter\userfilter::clean_json($data->userfilter ?? '');
         $newitemid = $DB->insert_record('newsletter_issues', $data);
         $this->set_mapping('newsletter_issue', $oldid, $newitemid, true); // Fourth parameter is restorefiles.
     }

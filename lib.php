@@ -611,6 +611,19 @@ function newsletter_pluginfile(
 
     $issueid = (int) array_shift($args);
 
+    // Issue images and attachments: only for readers of that issue, as on the read page.
+    if ($filearea == NEWSLETTER_FILE_AREA_ISSUE || $filearea == NEWSLETTER_FILE_AREA_ATTACHMENT) {
+        require_capability('mod/newsletter:readissue', $context);
+        $issue = $DB->get_record('newsletter_issues', ['id' => $issueid, 'newsletterid' => $newsletter->id]);
+        if (!$issue) {
+            return false;
+        }
+        $hidden = $issue->publishon > time() || !\mod_newsletter\userfilter::user_can_see_this_issue($issue);
+        if ($hidden && !has_capability('mod/newsletter:editissue', $context)) {
+            return false;
+        }
+    }
+
     $fs = get_file_storage();
     $relativepath = implode('/', $args);
     if ($filearea == NEWSLETTER_FILE_AREA_STYLESHEET) {

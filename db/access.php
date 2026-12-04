@@ -40,14 +40,17 @@ $capabilities = [
             'frontpage' => CAP_ALLOW]],
 
     'mod/newsletter:createissue' => ['captype' => 'write', 'contextlevel' => CONTEXT_MODULE,
+        'riskbitmask' => RISK_SPAM,
         'archetypes' => ['teacher' => CAP_ALLOW, 'editingteacher' => CAP_ALLOW,
             'manager' => CAP_ALLOW]],
 
     'mod/newsletter:duplicateissue' => ['captype' => 'write', 'contextlevel' => CONTEXT_MODULE,
+        'riskbitmask' => RISK_SPAM,
         'archetypes' => ['teacher' => CAP_ALLOW, 'editingteacher' => CAP_ALLOW,
             'manager' => CAP_ALLOW]],
 
     'mod/newsletter:editissue' => ['captype' => 'write', 'contextlevel' => CONTEXT_MODULE,
+        'riskbitmask' => RISK_SPAM,
         'archetypes' => ['teacher' => CAP_ALLOW, 'editingteacher' => CAP_ALLOW,
             'manager' => CAP_ALLOW]],
 
@@ -55,6 +58,7 @@ $capabilities = [
         'archetypes' => ['editingteacher' => CAP_ALLOW, 'manager' => CAP_ALLOW]],
 
     'mod/newsletter:publishissue' => ['captype' => 'write', 'contextlevel' => CONTEXT_MODULE,
+        'riskbitmask' => RISK_SPAM,
         'archetypes' => ['editingteacher' => CAP_ALLOW, 'manager' => CAP_ALLOW]],
 
     'mod/newsletter:subscribeuser' => ['captype' => 'write', 'contextlevel' => CONTEXT_MODULE,
@@ -62,6 +66,7 @@ $capabilities = [
             'manager' => CAP_ALLOW]],
 
     'mod/newsletter:managesubscriptions' => ['captype' => 'write',
+        'riskbitmask' => RISK_PERSONAL,
         'contextlevel' => CONTEXT_MODULE,
         'archetypes' => ['teacher' => CAP_ALLOW, 'editingteacher' => CAP_ALLOW,
             'manager' => CAP_ALLOW]],
@@ -73,6 +78,7 @@ $capabilities = [
             'user' => CAP_ALLOW]],
 
     'mod/newsletter:editsubscription' => ['captype' => 'write',
+        'riskbitmask' => RISK_PERSONAL,
         'contextlevel' => CONTEXT_MODULE,
         'archetypes' => ['teacher' => CAP_ALLOW, 'editingteacher' => CAP_ALLOW,
             'manager' => CAP_ALLOW]],

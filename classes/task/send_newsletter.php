@@ -136,6 +136,7 @@ class send_newsletter extends \core\task\scheduled_task {
             $hostname = $urlinfo['host'];
             $newsletter = newsletter::get_newsletter_by_instance($issue->newsletterid);
             $issue = $newsletter->get_issue($issue->id);
+            $issue->htmlcontent = newsletter::clean_issue_html($issue->htmlcontent);
 
             if ($newsletter->get_instance()->subscriptionmode != NEWSLETTER_SUBSCRIPTION_MODE_FORCED) {
                 $url = new moodle_url(
@@ -166,7 +167,7 @@ class send_newsletter extends \core\task\scheduled_task {
                     $fname = $file->get_filename();
                 }
             }
-            // To ensure this link is clicked by the user we add a secret from userid and firstaccess.
+            // The link carries a per user and newsletter token, see newsletter::get_unsubscribe_token().
             if (isset($unsublinks[$newsletter->get_instance()->id])) {
                 $url = $unsublinks[$newsletter->get_instance()->id];
                 $url->param(NEWSLETTER_PARAM_USER, 'replacewithuserid');
@@ -268,9 +269,7 @@ class send_newsletter extends \core\task\scheduled_task {
 
                 // Unsubscribe link.
                 $toreplace['replacewithsecret'] = 'replacewithsecret';
-                $replacement['replacewithsecret'] = md5(
-                    $recipient->id . "+" . $recipient->firstaccess
-                );
+                $replacement['replacewithsecret'] = $newsletter->get_unsubscribe_token((int) $recipient->id);
 
                 $plaintextuser = str_replace($toreplace, $replacement, $plaintextuser);
                 $htmluser = str_replace($toreplace, $replacement, $htmluser);

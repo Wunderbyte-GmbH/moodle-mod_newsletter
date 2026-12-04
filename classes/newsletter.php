@@ -345,7 +345,8 @@ class newsletter implements renderable {
                 $output = $this->view_edit_issue_page($params);
                 break;
             case NEWSLETTER_ACTION_DUPLICATE_ISSUE:
-                require_capability('mod/newsletter:createissue', $this->context);
+                require_capability('mod/newsletter:duplicateissue', $this->context);
+                require_sesskey();
                 $this->duplicate_issue($params['issue']);
                 $output = $this->view_newsletter($params);
                 break;
@@ -377,6 +378,9 @@ class newsletter implements renderable {
                 require_capability('mod/newsletter:manageownsubscription', $this->context);
                 if ($this->get_subscription_status($this->get_subid()) == NEWSLETTER_SUBSCRIBER_STATUS_UNSUBSCRIBED) {
                     $output = $this->display_resubscribe_form($params);
+                } else if (!self::has_valid_sesskey()) {
+                    // Links from e-mails carry no sesskey: ask before changing anything.
+                    $output = $this->view_confirm_own_subscription_page(NEWSLETTER_ACTION_SUBSCRIBE);
                 } else {
                     $this->subscribe();
                     $url = $this->get_url();
@@ -385,6 +389,10 @@ class newsletter implements renderable {
                 break;
             case NEWSLETTER_ACTION_UNSUBSCRIBE:
                 require_capability('mod/newsletter:manageownsubscription', $this->context);
+                if (!self::has_valid_sesskey()) {
+                    $output = $this->view_confirm_own_subscription_page(NEWSLETTER_ACTION_UNSUBSCRIBE);
+                    break;
+                }
                 $this->unsubscribe($this->get_subid());
                 $url = $this->get_url();
                 redirect($url);
@@ -412,6 +420,10 @@ class newsletter implements renderable {
         global $CFG, $PAGE;
         if (empty($CFG->registerauth)) {
             throw new moodle_exception('notlocalisederrormessage', 'error', '', 'Sorry, you may not use this page.');
+        }
+        // Same conditions as for showing the signup link: submissions are refused just like the form.
+        if (!$this->get_instance()->allowguestusersubscriptions || (isloggedin() && !isguestuser())) {
+            redirect($this->get_url());
         }
         $authplugin = get_auth_plugin($CFG->registerauth);
         if (!$authplugin->can_signup()) {
@@ -576,6 +588,7 @@ class newsletter implements renderable {
         ) {
             if (!$this->is_subscribed()) {
                 $url = $this->get_subsribe_url();
+                $url->param('sesskey', sesskey());
                 $text = get_string('subscribe', 'mod_newsletter');
                 $output .= html_writer::link($url, $text, ['class', 'btn btn-primary m-2']);
             } else {
@@ -584,6 +597,7 @@ class newsletter implements renderable {
                     [
                         NEWSLETTER_PARAM_ID => $this->get_course_module()->id,
                         NEWSLETTER_PARAM_ACTION => NEWSLETTER_ACTION_UNSUBSCRIBE,
+                        'sesskey' => sesskey(),
                     ]
                 );
                 $text = get_string('unsubscribe', 'mod_newsletter');
@@ -626,19 +640,20 @@ class newsletter implements renderable {
      * @return string html of newsletter issue
      */
     private function view_read_issue_page(array $params) {
-        if (
-            !(has_capability('mod/newsletter:editissue', $this->get_context())) && $this->get_issue(
-                $params[NEWSLETTER_PARAM_ISSUE]
-            )->publishon > time()
-        ) {
-            require_capability('mod/newsletter:editissue', $this->get_context());
+        $currentissue = $this->get_issue($params[NEWSLETTER_PARAM_ISSUE]);
+        if (!$currentissue) {
+            throw new moodle_exception(
+                'Wrong ' . NEWSLETTER_PARAM_ISSUE . ' parameter value: ' . $params[NEWSLETTER_PARAM_ISSUE]
+            );
         }
-        if (
-            !(has_capability('mod/newsletter:createissue', $this->get_context())) && $this->get_issue(
-                $params[NEWSLETTER_PARAM_ISSUE]
-            )->publishon > time()
-        ) {
+        // Unpublished issues are for their authors only.
+        if ($currentissue->publishon > time()) {
+            require_capability('mod/newsletter:editissue', $this->get_context());
             require_capability('mod/newsletter:createissue', $this->get_context());
+        }
+        // Issues aimed at other users by the issue's user filter (editors see all of them).
+        if (!userfilter::user_can_see_this_issue($currentissue)) {
+            require_capability('mod/newsletter:editissue', $this->get_context());
         }
         $renderer = $this->get_renderer();
 
@@ -650,7 +665,6 @@ class newsletter implements renderable {
                 $this->get_course_module()->id
             )
         );
-        $currentissue = $this->get_issue($params[NEWSLETTER_PARAM_ISSUE]);
 
         if (has_capability('mod/newsletter:editissue', $this->get_context())) {
             $url = new moodle_url(
@@ -678,6 +692,9 @@ class newsletter implements renderable {
             $this->get_last_issue($currentissue)
         );
         $output .= $renderer->render($navigationbar);
+
+        // The issue body is authored by teachers and shown to everyone: remove scripts and the like first.
+        $currentissue->htmlcontent = self::clean_issue_html($currentissue->htmlcontent);
 
         // Generate table of content.
         $parsedhtml = new \mod_newsletter\issue_parser($currentissue);
@@ -762,6 +779,7 @@ class newsletter implements renderable {
         if ($params[NEWSLETTER_PARAM_CONFIRM] != NEWSLETTER_CONFIRM_UNKNOWN) {
             $url = $this->get_url();
             if ($params[NEWSLETTER_PARAM_CONFIRM] == NEWSLETTER_CONFIRM_YES) {
+                require_sesskey();
                 $this->delete_issue($params[NEWSLETTER_PARAM_ISSUE]);
                 redirect($url);
             } else if ($params[NEWSLETTER_PARAM_CONFIRM] == NEWSLETTER_CONFIRM_NO) {
@@ -791,7 +809,7 @@ class newsletter implements renderable {
         );
         $output .= $OUTPUT->confirm(
             get_string('delete_issue_question', 'mod_newsletter'),
-            new moodle_url($url, [NEWSLETTER_PARAM_CONFIRM => NEWSLETTER_CONFIRM_YES]),
+            new moodle_url($url, [NEWSLETTER_PARAM_CONFIRM => NEWSLETTER_CONFIRM_YES, 'sesskey' => sesskey()]),
             new moodle_url($url, [NEWSLETTER_PARAM_CONFIRM => NEWSLETTER_CONFIRM_NO])
         );
         $output .= $renderer->render_footer();
@@ -1205,7 +1223,9 @@ class newsletter implements renderable {
         global $DB;
         $subscription = $DB->get_record(
             'newsletter_subscriptions',
-            ['id' => $params[NEWSLETTER_PARAM_SUBSCRIPTION]]
+            ['id' => $params[NEWSLETTER_PARAM_SUBSCRIPTION], 'newsletterid' => $this->get_instance()->id],
+            '*',
+            MUST_EXIST
         );
         require_once(dirname(__FILE__) . '/subscription/subscription_form.php');
         $mform = new \mod_newsletter\subscription\mod_newsletter_subscription_form(
@@ -1219,6 +1239,8 @@ class newsletter implements renderable {
                 NEWSLETTER_PARAM_ACTION => NEWSLETTER_ACTION_MANAGE_SUBSCRIPTIONS,
             ]));
         } else if ($data = $mform->get_data()) {
+            // The form posts its own copy of the id: only the subscription checked above may change.
+            $data->subscription = $subscription->id;
             $this->update_subscription($data);
             $url = new moodle_url(
                 '/mod/newsletter/view.php',
@@ -1255,7 +1277,15 @@ class newsletter implements renderable {
      * @return string rendered html
      */
     private function view_delete_subscription(array $params) {
-        global $OUTPUT;
+        global $DB, $OUTPUT;
+
+        // Only subscriptions of this newsletter.
+        $DB->get_record(
+            'newsletter_subscriptions',
+            ['id' => $params[NEWSLETTER_PARAM_SUBSCRIPTION], 'newsletterid' => $this->get_instance()->id],
+            'id',
+            MUST_EXIST
+        );
 
         if ($params[NEWSLETTER_PARAM_CONFIRM] != NEWSLETTER_CONFIRM_UNKNOWN) {
             $redirecturl = new moodle_url(
@@ -1266,6 +1296,7 @@ class newsletter implements renderable {
                 ]
             );
             if ($params[NEWSLETTER_PARAM_CONFIRM] == NEWSLETTER_CONFIRM_YES) {
+                require_sesskey();
                 $this->delete_subscription($params[NEWSLETTER_PARAM_SUBSCRIPTION]);
                 redirect($redirecturl);
             } else if ($params[NEWSLETTER_PARAM_CONFIRM] == NEWSLETTER_CONFIRM_NO) {
@@ -1295,7 +1326,7 @@ class newsletter implements renderable {
         );
         $output .= $OUTPUT->confirm(
             get_string('delete_subscription_question', 'mod_newsletter'),
-            new moodle_url($url, [NEWSLETTER_PARAM_CONFIRM => NEWSLETTER_CONFIRM_YES]),
+            new moodle_url($url, [NEWSLETTER_PARAM_CONFIRM => NEWSLETTER_CONFIRM_YES, 'sesskey' => sesskey()]),
             new moodle_url($url, [NEWSLETTER_PARAM_CONFIRM => NEWSLETTER_CONFIRM_NO])
         );
         $output .= $renderer->render_footer();
@@ -1965,6 +1996,86 @@ class newsletter implements renderable {
     }
 
     /**
+     * Whether the request carries the user's sesskey, without failing when there is none.
+     *
+     * @return bool
+     */
+    private static function has_valid_sesskey(): bool {
+        $sesskey = optional_param('sesskey', '', PARAM_RAW);
+        return $sesskey !== '' && confirm_sesskey($sesskey);
+    }
+
+    /**
+     * Ask the current user to confirm subscribing or unsubscribing, for requests without a sesskey.
+     *
+     * @param string $action NEWSLETTER_ACTION_SUBSCRIBE or NEWSLETTER_ACTION_UNSUBSCRIBE
+     * @return string html
+     */
+    private function view_confirm_own_subscription_page(string $action): string {
+        global $OUTPUT;
+
+        $renderer = $this->get_renderer();
+        $output = $renderer->render(
+            new \newsletter_header(
+                $this->get_instance(),
+                $this->get_context(),
+                false,
+                $this->get_course_module()->id
+            )
+        );
+        $url = $this->get_url();
+        $url->params([NEWSLETTER_PARAM_ACTION => $action, 'sesskey' => sesskey()]);
+        $question = $action == NEWSLETTER_ACTION_SUBSCRIBE ? 'subscribe_confirm' : 'unsubscribe_confirm';
+        $output .= $OUTPUT->confirm(
+            get_string($question, 'mod_newsletter', format_string($this->get_instance()->name)),
+            $url,
+            $this->get_url()
+        );
+        $output .= $renderer->render_footer();
+        return $output;
+    }
+
+    /**
+     * Clean the html of an issue body for output in Moodle pages and e-mails.
+     *
+     * Ids are kept, the table of contents links to them.
+     *
+     * @param string $html the stored issue body
+     * @return string
+     */
+    public static function clean_issue_html(string $html): string {
+        return clean_text($html, FORMAT_HTML, ['allowid' => true]);
+    }
+
+    /**
+     * Token for the unsubscribe link mailed to a user, bound to that user and this newsletter.
+     *
+     * It is an HMAC keyed with a random site secret, so it cannot be computed from public user data.
+     *
+     * @param int $userid the subscriber
+     * @return string
+     */
+    public function get_unsubscribe_token(int $userid): string {
+        $secret = get_config('mod_newsletter', 'unsubscribesecret');
+        if (empty($secret)) {
+            $secret = random_string(64);
+            set_config('unsubscribesecret', $secret, 'mod_newsletter');
+        }
+        return hash_hmac('sha256', 'unsubscribe:' . $userid . ':' . $this->get_instance()->id, $secret);
+    }
+
+    /**
+     * Whether a token from an unsubscribe link is valid for the user and this newsletter.
+     *
+     * @param int $userid the subscriber
+     * @param string $token the token from the link
+     * @return bool
+     */
+    public function is_valid_unsubscribe_token(int $userid, string $token): bool {
+        return $token !== '' && hash_equals($this->get_unsubscribe_token($userid), $token);
+    }
+
+    /**
      * subscribe a user to a newsletter and return the subscription id if successful
      * When user status is unsubscribed and $resubscribed_unsubscribed
      * is true, user will be subscribed as active again
@@ -2085,10 +2196,11 @@ class newsletter implements renderable {
      */
     public function delete_subscription($subid, $userid = 0) {
         global $DB;
+        $conditions = ['id' => $subid, 'newsletterid' => $this->get_instance()->id];
         if ($userid == 0) {
-            $userid = $DB->get_field('newsletter_subscriptions', 'userid', ['id' => $subid]);
+            $userid = $DB->get_field('newsletter_subscriptions', 'userid', $conditions);
         }
-        $result = $DB->delete_records("newsletter_subscriptions", ['id' => $subid]);
+        $result = $DB->delete_records('newsletter_subscriptions', $conditions);
 
         $params = [
             'context' => $this->get_context(), 'objectid' => $subid,
@@ -2110,8 +2222,17 @@ class newsletter implements renderable {
      */
     public function unsubscribe($subid, $userid = 0) {
         global $DB, $USER;
+        $subuserid = $DB->get_field(
+            'newsletter_subscriptions',
+            'userid',
+            ['id' => $subid, 'newsletterid' => $this->get_instance()->id]
+        );
+        if ($subuserid === false) {
+            // Not a subscription of this newsletter.
+            return false;
+        }
         if ($userid == 0) {
-            $userid = $DB->get_field('newsletter_subscriptions', 'userid', ['id' => $subid]);
+            $userid = $subuserid;
         }
 
         $sub = new stdClass();
@@ -2163,7 +2284,11 @@ class newsletter implements renderable {
      */
     public function get_subscription_status($subid) {
         global $DB;
-        return $DB->get_field("newsletter_subscriptions", 'health', ["id" => $subid]);
+        return $DB->get_field(
+            'newsletter_subscriptions',
+            'health',
+            ['id' => $subid, 'newsletterid' => $this->get_instance()->id]
+        );
     }
 
     /**
@@ -2251,9 +2376,6 @@ class newsletter implements renderable {
         $usernew->password = generate_password();
         $usernew->mailformat = 1;
         $usernew->lang = current_language();
-        // Not a real first access, but the unsubscribe token is md5($user->id . '+' . $user->firstaccess)
-        // (see task/send_newsletter.php and subscribe.php), so this value must stay stable once set.
-        $usernew->firstaccess = time();
         $usernew->timemodified = time();
         $usernew->secret = $secret = random_string(15);
         $usernew->mnethostid = $CFG->mnet_localhost_id; // Always local user.
@@ -2467,7 +2589,12 @@ class newsletter implements renderable {
      */
     private function duplicate_issue(int $issueid): ?int {
         global $DB;
-        $record = $DB->get_record('newsletter_issues', ['id' => $issueid]);
+        $record = $DB->get_record(
+            'newsletter_issues',
+            ['id' => $issueid, 'newsletterid' => $this->get_instance()->id],
+            '*',
+            MUST_EXIST
+        );
         unset($record->id);
         $now = time();
         $newtime = strtotime("+2 days", $now);

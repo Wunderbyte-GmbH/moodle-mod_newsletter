@@ -30,6 +30,82 @@ use stdClass;
  * Holds all the functionality of the user filter.
  */
 class userfilter {
+    /** @var string[] user table columns that must not be used to filter: secrets, and ids that identify nobody. */
+    private const EXCLUDED_USER_FIELDS = ['id', 'password', 'secret', 'lastip', 'phone1', 'phone2', 'address'];
+
+    /** @var string[] the comparison operators a filter may use. */
+    private const OPERATORS = ['=', '!=', '<', '>', '~', '!~', '[]', '[!]', '()', '(!)'];
+
+    /**
+     * The user table columns a filter may compare.
+     *
+     * @return string[]
+     */
+    public static function get_allowed_user_fields(): array {
+        global $DB;
+        return array_values(array_diff(array_keys($DB->get_columns('user')), self::EXCLUDED_USER_FIELDS));
+    }
+
+    /**
+     * Decode a stored filter and keep only well-formed conditions on allowed fields.
+     *
+     * Stored filters can come from a restored backup, so nothing in them is trusted: field names end up
+     * in SQL.
+     *
+     * @param string|null $userfilter the json stored with the issue
+     * @return stdClass[] the valid conditions, each with pf or cpf, operator, value and addcondition
+     */
+    public static function get_valid_filters(?string $userfilter): array {
+        global $DB;
+
+        if (empty($userfilter)) {
+            return [];
+        }
+        $decoded = json_decode($userfilter);
+        if (!is_array($decoded)) {
+            return [];
+        }
+
+        $userfields = self::get_allowed_user_fields();
+        $filters = [];
+        foreach ($decoded as $condition) {
+            if (!is_object($condition)) {
+                continue;
+            }
+            $operator = $condition->operator ?? null;
+            if (!is_string($operator) || !in_array($operator, self::OPERATORS, true)) {
+                continue;
+            }
+            $filter = new stdClass();
+            if (isset($condition->pf) && is_string($condition->pf) && in_array($condition->pf, $userfields, true)) {
+                $filter->pf = $condition->pf;
+            } else if (
+                isset($condition->cpf) && is_string($condition->cpf)
+                && $DB->record_exists('user_info_field', ['shortname' => $condition->cpf])
+            ) {
+                $filter->cpf = $condition->cpf;
+            } else {
+                continue;
+            }
+            $filter->operator = $operator;
+            $filter->value = isset($condition->value) && is_scalar($condition->value) ? (string) $condition->value : '';
+            $addcondition = $condition->addcondition ?? null;
+            $filter->addcondition = in_array($addcondition, ['AND', 'OR'], true) ? $addcondition : null;
+            $filters[] = $filter;
+        }
+        return $filters;
+    }
+
+    /**
+     * Re-encode a stored filter with only its valid conditions.
+     *
+     * @param string|null $userfilter the json stored with the issue
+     * @return string json, or '' when no condition is left
+     */
+    public static function clean_json(?string $userfilter): string {
+        $filters = self::get_valid_filters($userfilter);
+        return empty($filters) ? '' : json_encode($filters);
+    }
     /**
      * Add alls the form elements needed.
      *
@@ -54,14 +130,8 @@ class userfilter {
 
         $stringmanager = get_string_manager();
 
-        // Choose the user profile field which is used to store each user's price category.
-        $userprofilefields = $DB->get_columns('user', true);
-        // Create an array of key => value pairs for the dropdown.
-        foreach ($userprofilefields as $key => $value) {
-            if (in_array($key, ['password', 'id'])) {
-                continue;
-            }
-
+        // Standard user fields, without the excluded ones.
+        foreach (self::get_allowed_user_fields() as $key) {
             if ($stringmanager->string_exists($key, 'core')) {
                 $userprofilefieldsarray[$key] = get_string($key);
             } else {
@@ -231,10 +301,8 @@ class userfilter {
         string $userfilter
     ) {
 
-        if (!empty($userfilter)) {
-            $filterobjects = json_decode($userfilter);
-        } else {
-            // Do nothing.
+        $filterobjects = self::get_valid_filters($userfilter);
+        if (empty($filterobjects)) {
             return;
         }
 
@@ -286,10 +354,9 @@ class userfilter {
                 $shortname = $filterobject->cpf;
                 $value = $filterobject->value;
 
-                $params['paramcpfa' . $counter] = $shortname;
                 $params['paramcpfb' . $counter] = $shortname;
 
-                $addselect .= " , s$counter.data as :paramcpfa$counter ";
+                $addselect .= " , s$counter.data AS cpfdata$counter ";
                 $addfrom .= " LEFT JOIN (
                     SELECT ud.*, uif.shortname
                     FROM {user_info_data} ud
@@ -311,10 +378,7 @@ class userfilter {
         $select .= $addselect;
         $from .= $addfrom;
 
-        // Only close if we have opened above.
-        if (count($filterobjects) > 0) {
-            $where .= " AND ( $addwhere ) ";
-        }
+        $where .= " AND ( $addwhere ) ";
     }
 
     /**
@@ -416,7 +480,7 @@ class userfilter {
         if (empty($issue->id) || empty($issue->userfilter)) {
             return;
         }
-        $filterobjects = json_decode($issue->userfilter);
+        $filterobjects = self::get_valid_filters($issue->userfilter);
 
         $counter = 1;
         foreach ($filterobjects as $filterobject) {
@@ -425,7 +489,7 @@ class userfilter {
             if (isset($filterobject->cpf)) {
                 $setarry[$prefix . "field"] = "cpf_" . $filterobject->cpf;
             } else if (isset($filterobject->pf)) {
-                $setarry[$prefix . "field"] = $filterobject->cpf;
+                $setarry[$prefix . "field"] = $filterobject->pf;
             }
 
             $setarry[$prefix . "value"] = $filterobject->value ?? null;
@@ -458,18 +522,17 @@ class userfilter {
         $pereviousresult = true;
         $result = null;
 
-        if (!empty($issue->userfilter)) {
-            $userfilters = json_decode($issue->userfilter);
-
+        $userfilters = self::get_valid_filters($issue->userfilter ?? '');
+        if (!empty($userfilters)) {
             profile_load_custom_fields($user);
 
             $counter = 1;
             foreach ($userfilters as $userfilter) {
-                if (!empty($userfilter->cp)) {
-                    $uservalue = $user->{$userfilter->cp} ?? null;
+                if (!empty($userfilter->pf)) {
+                    $uservalue = $user->{$userfilter->pf} ?? null;
 
                     $prelimanaryresult = self::check_user_values(
-                        $userfilter->cp,
+                        $userfilter->pf,
                         $userfilter->value,
                         $uservalue,
                         $userfilter->operator

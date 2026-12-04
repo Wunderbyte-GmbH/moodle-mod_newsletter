@@ -54,7 +54,7 @@ class backup_newsletter_activity_structure_step extends backup_activity_structur
         $issue = new backup_nested_element(
             'issue',
             ['id'],
-            ['title', 'htmlcontent', 'stylesheetid', 'publishon', 'delivered', 'toc']
+            ['title', 'htmlcontent', 'stylesheetid', 'publishon', 'delivered', 'toc', 'userfilter']
         );
 
         $subscriptions = new backup_nested_element('subscriptions');
