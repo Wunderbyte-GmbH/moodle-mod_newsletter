@@ -766,7 +766,15 @@ class mod_newsletter_renderer extends plugin_renderer_base {
                 'moodle',
                 ['class' => 'icon']
             );
-            $output .= html_writer::link($file->link, $iconimage . " " . $file->get_filename());
+            $url = moodle_url::make_pluginfile_url(
+                $file->get_contextid(),
+                $file->get_component(),
+                $file->get_filearea(),
+                $file->get_itemid(),
+                $file->get_filepath(),
+                $file->get_filename()
+            );
+            $output .= html_writer::link($url, $iconimage . " " . $file->get_filename());
             $output .= html_writer::end_tag('li');
         }
         $output .= html_writer::end_tag('ul');

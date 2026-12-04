@@ -626,7 +626,6 @@ class newsletter implements renderable {
      * @return string html of newsletter issue
      */
     private function view_read_issue_page(array $params) {
-        global $CFG;
         if (
             !(has_capability('mod/newsletter:editissue', $this->get_context())) && $this->get_issue(
                 $params[NEWSLETTER_PARAM_ISSUE]
@@ -713,13 +712,6 @@ class newsletter implements renderable {
             "",
             false
         );
-        foreach ($files as $file) {
-            $file->link = file_encode_url(
-                $CFG->wwwroot . '/pluginfile.php',
-                '/' . $this->get_context()->id . '/mod_newsletter/attachments/' . $currentissue->id . '/' . $file->get_filename()
-            );
-        }
-
         if (!empty($files)) {
             $output .= $renderer->render(new \newsletter_attachment_list($files));
         } else {
