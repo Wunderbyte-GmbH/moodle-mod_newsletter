@@ -1,0 +1,69 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template mod_newsletter/email/layout
+
+    An issue as an html document in its template style.
+
+    Email markup: tables for layout, inline styles only.
+
+    Example context (json):
+    {"lang": "en", "title": "December issue", "sections": "<table><tr><td>Section</td></tr></table>", "unsubscribe": {"url": "https://example.org/unsubscribe", "label": "Unsubscribe"}, "theme": {"font": "Helvetica, Arial, sans-serif", "headingfont": "Georgia, serif", "accent": "#0f766e", "text": "#1f2328", "muted": "#4b5563", "background": "#e6f2f0", "card": "#ecf7f5", "radius": "12px"} }
+}}
+<!DOCTYPE html>
+<html lang="{{lang}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="x-apple-disable-message-reformatting" content="">
+<title>{{title}}</title>
+<style>
+body { margin: 0; padding: 0; }
+img { -ms-interpolation-mode: bicubic; }
+@media only screen and (max-width: 620px) {
+  .nl-container { width: 100% !important; }
+  .nl-pad { padding-left: 16px !important; padding-right: 16px !important; }
+  .nl-col { display: block !important; width: 100% !important; max-width: 100% !important; padding: 0 0 12px 0 !important; }
+  .nl-col img { width: 100% !important; height: auto !important; }
+}
+</style>
+</head>
+<body style="margin: 0; padding: 0; background-color: {{theme.background}};">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color: {{theme.background}};">
+<tr>
+<td align="center" style="padding: 24px 8px;">
+<!--[if mso]><table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0"><tr><td><![endif]-->
+<table role="presentation" class="nl-container" width="600" cellpadding="0" cellspacing="0" border="0" style="width: 600px; max-width: 600px; background-color: #ffffff;">
+<tr>
+<td style="padding: 0;">
+{{{sections}}}
+</td>
+</tr>
+{{#unsubscribe}}
+<tr>
+<td id="unsubscriptionlink" class="nl-pad" style="padding: 8px 32px 24px; text-align: center; font-family: {{theme.font}}; font-size: 12px; line-height: 1.6; color: {{theme.muted}};">
+<a href="{{url}}" style="color: {{theme.muted}};">{{label}}</a>
+</td>
+</tr>
+{{/unsubscribe}}
+</table>
+<!--[if mso]></td></tr></table><![endif]-->
+</td>
+</tr>
+</table>
+</body>
+</html>

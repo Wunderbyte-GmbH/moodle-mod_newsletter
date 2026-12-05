@@ -97,6 +97,34 @@ class userfilter {
     }
 
     /**
+     * The users a filter matches, out of the given ones.
+     *
+     * @param string|null $userfilter the json stored with an issue or section
+     * @param int[] $userids the users to check
+     * @return int[] the matching user ids; all of them when the filter has no valid condition
+     */
+    public static function filter_userids(?string $userfilter, array $userids): array {
+        global $DB;
+
+        $userids = array_values(array_unique(array_map('intval', $userids)));
+        if (empty($userids) || empty(self::get_valid_filters($userfilter))) {
+            return $userids;
+        }
+        $matching = [];
+        foreach (array_chunk($userids, 1000) as $chunk) {
+            [$insql, $params] = $DB->get_in_or_equal($chunk, SQL_PARAMS_NAMED, 'filteruid');
+            $select = 'SELECT u.id';
+            $from = ' FROM {user} u ';
+            $where = "WHERE u.id $insql";
+            self::add_sql($select, $from, $where, $params, $userfilter);
+            foreach ($DB->get_records_sql($select . $from . $where, $params) as $record) {
+                $matching[] = (int) $record->id;
+            }
+        }
+        return $matching;
+    }
+
+    /**
      * Re-encode a stored filter with only its valid conditions.
      *
      * @param string|null $userfilter the json stored with the issue

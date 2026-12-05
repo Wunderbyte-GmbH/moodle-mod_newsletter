@@ -333,7 +333,10 @@ function newsletter_get_all_valid_recipients($newsletterid, $userfilter = null) 
 function newsletter_get_file_areas($course, $cm, $context) {
     return [NEWSLETTER_FILE_AREA_ATTACHMENT => 'attachments',
         NEWSLETTER_FILE_AREA_STYLESHEET => 'stylesheets',
-        NEWSLETTER_FILE_AREA_ISSUE => 'htmlcontent of editor'];
+        NEWSLETTER_FILE_AREA_ISSUE => 'htmlcontent of editor',
+        \mod_newsletter\local\section\issue_sections::FILE_AREA => 'section text',
+        \mod_newsletter\local\section\issue_sections::FILE_AREA_IMAGE => 'section images',
+        \mod_newsletter\newsletter::FILE_AREA_LOGO => 'logo'];
 }
 
 /**
@@ -504,6 +507,39 @@ function newsletter_pluginfile(
         if ($hidden && !has_capability('mod/newsletter:editissue', $context)) {
             return false;
         }
+    }
+
+    // Files of sections: like issue files for sections of issues; library sections for their writers.
+    $sectionareas = [
+        \mod_newsletter\local\section\issue_sections::FILE_AREA,
+        \mod_newsletter\local\section\issue_sections::FILE_AREA_IMAGE,
+    ];
+    if (in_array($filearea, $sectionareas, true)) {
+        require_capability('mod/newsletter:readissue', $context);
+        $section = $DB->get_record('newsletter_sections', ['id' => $issueid, 'newsletterid' => $newsletter->id]);
+        if (!$section) {
+            return false;
+        }
+        if (empty($section->issueid)) {
+            if (!has_any_capability(['mod/newsletter:writesection', 'mod/newsletter:editissue'], $context)) {
+                return false;
+            }
+        } else {
+            $issue = $DB->get_record('newsletter_issues', ['id' => $section->issueid, 'newsletterid' => $newsletter->id]);
+            if (!$issue) {
+                return false;
+            }
+            $hidden = !\mod_newsletter\newsletter::is_issue_published($issue)
+                || !\mod_newsletter\userfilter::user_can_see_this_issue($issue);
+            if ($hidden && !has_capability('mod/newsletter:editissue', $context)) {
+                return false;
+            }
+        }
+    }
+
+    // The logo has item id 0.
+    if ($filearea === \mod_newsletter\newsletter::FILE_AREA_LOGO && $issueid !== 0) {
+        return false;
     }
 
     $fs = get_file_storage();

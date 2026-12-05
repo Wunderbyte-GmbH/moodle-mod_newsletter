@@ -438,5 +438,58 @@ function xmldb_newsletter_upgrade($oldversion) {
         upgrade_mod_savepoint(true, 2026120500, 'newsletter');
     }
 
+    // Section issues: template styles, issue format and the sections table.
+    if ($oldversion < 2026120600) {
+        $table = new xmldb_table('newsletter');
+        $fields = [
+            new xmldb_field('theme', XMLDB_TYPE_CHAR, '20', null, XMLDB_NOTNULL, null, 'fresh', 'aboprofilefield'),
+            new xmldb_field('accentcolor', XMLDB_TYPE_CHAR, '7', null, null, null, null, 'theme'),
+            new xmldb_field('footertext', XMLDB_TYPE_TEXT, null, null, null, null, null, 'accentcolor'),
+        ];
+        foreach ($fields as $field) {
+            if (!$dbman->field_exists($table, $field)) {
+                $dbman->add_field($table, $field);
+            }
+        }
+
+        $table = new xmldb_table('newsletter_issues');
+        $fields = [
+            new xmldb_field('format', XMLDB_TYPE_CHAR, '10', null, XMLDB_NOTNULL, null, 'html', 'draft'),
+            new xmldb_field('theme', XMLDB_TYPE_CHAR, '20', null, null, null, null, 'format'),
+        ];
+        foreach ($fields as $field) {
+            if (!$dbman->field_exists($table, $field)) {
+                $dbman->add_field($table, $field);
+            }
+        }
+
+        $table = new xmldb_table('newsletter_sections');
+        $table->add_field('id', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, XMLDB_SEQUENCE, null);
+        $table->add_field('newsletterid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, null);
+        $table->add_field('issueid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+        $table->add_field('type', XMLDB_TYPE_CHAR, '100', null, XMLDB_NOTNULL, null, null);
+        $table->add_field('variant', XMLDB_TYPE_CHAR, '50', null, null, null, null);
+        $table->add_field('sortorder', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+        $table->add_field('data', XMLDB_TYPE_TEXT, 'big', null, null, null, null);
+        $table->add_field('userfilter', XMLDB_TYPE_TEXT, null, null, null, null, null);
+        $table->add_field('status', XMLDB_TYPE_CHAR, '10', null, null, null, null);
+        $table->add_field('sourceid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+        $table->add_field('authorid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+        $table->add_field('usermodified', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+        $table->add_field('timecreated', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+        $table->add_field('timemodified', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+        $table->add_key('primary', XMLDB_KEY_PRIMARY, ['id']);
+        $table->add_key('newsletterid', XMLDB_KEY_FOREIGN, ['newsletterid'], 'newsletter', ['id']);
+        $table->add_key('usermodified', XMLDB_KEY_FOREIGN, ['usermodified'], 'user', ['id']);
+        $table->add_index('issueid-sortorder', XMLDB_INDEX_NOTUNIQUE, ['issueid', 'sortorder']);
+        $table->add_index('sourceid', XMLDB_INDEX_NOTUNIQUE, ['sourceid']);
+        $table->add_index('authorid', XMLDB_INDEX_NOTUNIQUE, ['authorid']);
+        if (!$dbman->table_exists($table)) {
+            $dbman->create_table($table);
+        }
+
+        upgrade_mod_savepoint(true, 2026120600, 'newsletter');
+    }
+
     return true;
 }

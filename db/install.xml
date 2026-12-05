@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8" ?>
-<XMLDB PATH="mod/newsletter/db" VERSION="20260819" COMMENT="XMLDB file for Moodle mod/newsletter"
+<XMLDB PATH="mod/newsletter/db" VERSION="20261206" COMMENT="XMLDB file for Moodle mod/newsletter"
     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
     xsi:noNamespaceSchemaLocation="../../../lib/xmldb/xmldb.xsd"
 >
@@ -18,6 +18,9 @@
         <FIELD NAME="welcomemessage" TYPE="text" LENGTH="big" NOTNULL="false" SEQUENCE="false"/>
         <FIELD NAME="welcomemessageguestuser" TYPE="text" LENGTH="big" NOTNULL="false" SEQUENCE="false"/>
         <FIELD NAME="aboprofilefield" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="User profile field triggering subscription"/>
+        <FIELD NAME="theme" TYPE="char" LENGTH="20" NOTNULL="true" DEFAULT="fresh" SEQUENCE="false" COMMENT="Template style of section issues"/>
+        <FIELD NAME="accentcolor" TYPE="char" LENGTH="7" NOTNULL="false" SEQUENCE="false" COMMENT="Hex colour replacing the accent colour of the template style"/>
+        <FIELD NAME="footertext" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="Default text of new footer sections"/>
       </FIELDS>
       <KEYS>
         <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
@@ -38,6 +41,8 @@
         <FIELD NAME="toc" TYPE="int" LENGTH="1" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
         <FIELD NAME="userfilter" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="a json object which stores conditions to filter who will actually receive an issue"/>
         <FIELD NAME="draft" TYPE="int" LENGTH="1" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="1 while the issue awaits release by a user with mod/newsletter:publishissue; drafts are never sent"/>
+        <FIELD NAME="format" TYPE="char" LENGTH="10" NOTNULL="true" DEFAULT="html" SEQUENCE="false" COMMENT="html: one html text (legacy), sections: composed of newsletter_sections"/>
+        <FIELD NAME="theme" TYPE="char" LENGTH="20" NOTNULL="false" SEQUENCE="false" COMMENT="Template style of the issue, empty for the style of the newsletter"/>
         <FIELD NAME="timecreated" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
         <FIELD NAME="timemodified" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
       </FIELDS>
@@ -104,6 +109,34 @@
         <INDEX NAME="userid" UNIQUE="false" FIELDS="userid"/>
         <INDEX NAME="userid-delivered" UNIQUE="false" FIELDS="userid, delivered"/>
         <INDEX NAME="issueid-delivered" UNIQUE="false" FIELDS="issueid, delivered"/>
+      </INDEXES>
+    </TABLE>
+    <TABLE NAME="newsletter_sections" COMMENT="Sections of section issues, and the section library of a newsletter (issueid 0)">
+      <FIELDS>
+        <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
+        <FIELD NAME="newsletterid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
+        <FIELD NAME="issueid" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="0 for sections of the library"/>
+        <FIELD NAME="type" TYPE="char" LENGTH="100" NOTNULL="true" SEQUENCE="false" COMMENT="Section type name, see \mod_newsletter\local\section\registry"/>
+        <FIELD NAME="variant" TYPE="char" LENGTH="50" NOTNULL="false" SEQUENCE="false"/>
+        <FIELD NAME="sortorder" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+        <FIELD NAME="data" TYPE="text" LENGTH="big" NOTNULL="false" SEQUENCE="false" COMMENT="Content of the section as json"/>
+        <FIELD NAME="userfilter" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="json conditions on who sees the section"/>
+        <FIELD NAME="status" TYPE="char" LENGTH="10" NOTNULL="false" SEQUENCE="false" COMMENT="draft, review or ready for library sections, empty in issues"/>
+        <FIELD NAME="sourceid" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Library section this section was copied from"/>
+        <FIELD NAME="authorid" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+        <FIELD NAME="usermodified" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+        <FIELD NAME="timecreated" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+        <FIELD NAME="timemodified" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+      </FIELDS>
+      <KEYS>
+        <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
+        <KEY NAME="newsletterid" TYPE="foreign" FIELDS="newsletterid" REFTABLE="newsletter" REFFIELDS="id"/>
+        <KEY NAME="usermodified" TYPE="foreign" FIELDS="usermodified" REFTABLE="user" REFFIELDS="id"/>
+      </KEYS>
+      <INDEXES>
+        <INDEX NAME="issueid-sortorder" UNIQUE="false" FIELDS="issueid, sortorder"/>
+        <INDEX NAME="sourceid" UNIQUE="false" FIELDS="sourceid"/>
+        <INDEX NAME="authorid" UNIQUE="false" FIELDS="authorid"/>
       </INDEXES>
     </TABLE>
   </TABLES>

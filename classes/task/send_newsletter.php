@@ -30,6 +30,7 @@ use mod_newsletter\cron_helper;
 use html_writer;
 use mod_newsletter\issue_form;
 use mod_newsletter\issue_parser;
+use mod_newsletter\local\render\issue_renderer;
 use stdClass;
 use mod_newsletter\newsletter;
 use moodle_url;
@@ -138,6 +139,13 @@ class send_newsletter extends \core\task\scheduled_task {
             $hostname = $urlinfo['host'];
             $newsletter = newsletter::get_newsletter_by_instance($issue->newsletterid);
             $issue = $newsletter->get_issue($issue->id);
+            if (($issue->format ?? newsletter::FORMAT_HTML) === newsletter::FORMAT_SECTIONS) {
+                $sendinglimit = $this->send_section_issue($newsletter, $issue, $hostname, $sendinglimit, (bool) $debugoutput);
+                if ($sendinglimit <= 0) {
+                    break;
+                }
+                continue;
+            }
             $issue->htmlcontent = newsletter::clean_issue_html($issue->htmlcontent);
 
             if ($newsletter->get_instance()->subscriptionmode != NEWSLETTER_SUBSCRIPTION_MODE_FORCED) {
@@ -219,7 +227,7 @@ class send_newsletter extends \core\task\scheduled_task {
                 $data->timemodified = time();
                 $data->delivered = NEWSLETTER_DELIVERY_STATUS_DELIVERED;
                 $DB->update_record('newsletter_issues', $data);
-                break;
+                continue;
             }
             foreach ($deliveries as $deliveryid => $delivery) {
                 $recipient = $DB->get_record('user', ['id' => $delivery->userid]);
@@ -277,17 +285,7 @@ class send_newsletter extends \core\task\scheduled_task {
                 $plaintextuser = str_replace($toreplace, $replacement, $plaintextuser);
                 $htmluser = str_replace($toreplace, $replacement, $htmluser);
 
-                $userfrom->customheaders = [ // Headers to make emails easier to track.
-                'Precedence: Bulk',
-                    'List-Id: "' . $newsletter->get_instance()->name . '" <newsletter' .
-                                $newsletter->get_course_module()->instance . '@' . $hostname . '>',
-                    'List-Help: ' . $CFG->wwwroot . '/mod/newsletter/view.php?id=' . $newsletter->get_context()->instanceid,
-                    'Message-ID: ' . newsletter_get_email_message_id(
-                        $issue->id,
-                        $recipient->id,
-                        $hostname
-                    ), 'X-Course-Id: ' . $newsletter->get_instance()->course,
-                    'X-Course-Name: ' . format_string($newsletter->get_course()->fullname, true)];
+                $userfrom->customheaders = $this->get_mail_headers($newsletter, $issue, $recipient, $hostname);
                 $result = email_to_user(
                     $recipient,
                     $userfrom,
@@ -335,5 +333,125 @@ class send_newsletter extends \core\task\scheduled_task {
             mtrace("Database update complete. Cleaning up...\n");
         }
         cron_helper::unlock();
+    }
+
+    /**
+     * Headers that make newsletter mails easier to track.
+     *
+     * @param newsletter $newsletter the newsletter
+     * @param stdClass $issue the issue
+     * @param stdClass $recipient the recipient
+     * @param string $hostname the site host
+     * @return string[]
+     */
+    private function get_mail_headers(newsletter $newsletter, stdClass $issue, stdClass $recipient, string $hostname): array {
+        global $CFG;
+        return [
+            'Precedence: Bulk',
+            'List-Id: "' . $newsletter->get_instance()->name . '" <newsletter' .
+                $newsletter->get_course_module()->instance . '@' . $hostname . '>',
+            'List-Help: ' . $CFG->wwwroot . '/mod/newsletter/view.php?id=' . $newsletter->get_context()->instanceid,
+            'Message-ID: ' . newsletter_get_email_message_id($issue->id, $recipient->id, $hostname),
+            'X-Course-Id: ' . $newsletter->get_instance()->course,
+            'X-Course-Name: ' . format_string($newsletter->get_course()->fullname, true),
+        ];
+    }
+
+    /**
+     * Deliver a section issue to its pending recipients.
+     *
+     * Every section is rendered once; each recipient gets the sections of their audience, their
+     * placeholders and unsubscribe link. Recipients without any content section get no mail.
+     *
+     * @param newsletter $newsletter the newsletter
+     * @param stdClass $issue the issue
+     * @param string $hostname the site host
+     * @param int $sendinglimit how many mails may still be sent in this run
+     * @param bool $debugoutput whether to report progress
+     * @return int how many mails may still be sent
+     */
+    private function send_section_issue(
+        newsletter $newsletter,
+        stdClass $issue,
+        string $hostname,
+        int $sendinglimit,
+        bool $debugoutput
+    ): int {
+        global $DB;
+
+        $deliveries = $DB->get_records(
+            'newsletter_deliveries',
+            ['issueid' => $issue->id, 'delivered' => 0],
+            'id',
+            '*',
+            0,
+            $sendinglimit
+        );
+        if ($deliveries) {
+            $attachment = '';
+            $fname = '';
+            $files = get_file_storage()->get_area_files(
+                $newsletter->get_context()->id,
+                'mod_newsletter',
+                NEWSLETTER_FILE_AREA_ATTACHMENT,
+                $issue->id,
+                'id',
+                false
+            );
+            if ($file = reset($files)) {
+                $attachment = $file->copy_content_to_temp();
+                $fname = $file->get_filename();
+            }
+            $nounsublink = $DB->get_records_menu(
+                'newsletter_subscriptions',
+                ['newsletterid' => $issue->newsletterid, 'nounsublink' => 1],
+                '',
+                'userid, nounsublink'
+            );
+            $renderer = new issue_renderer($newsletter, $issue);
+            $renderer->prime_audiences(array_column($deliveries, 'userid'));
+            $userfrom = core_user::get_support_user();
+
+            foreach ($deliveries as $delivery) {
+                $recipient = $DB->get_record('user', ['id' => $delivery->userid, 'deleted' => 0]);
+                $rendered = $recipient ? $renderer->render($recipient, !isset($nounsublink[$recipient->id])) : null;
+                if ($rendered) {
+                    $userfrom->customheaders = $this->get_mail_headers($newsletter, $issue, $recipient, $hostname);
+                    $result = email_to_user(
+                        $recipient,
+                        $userfrom,
+                        $issue->title,
+                        $rendered->text,
+                        $rendered->html,
+                        $attachment,
+                        $fname
+                    );
+                    if ($debugoutput) {
+                        mtrace("Sending message to {$recipient->email}... " . ($result ? 'OK' : 'FAILED'));
+                    }
+                    $DB->execute(
+                        "UPDATE {newsletter_subscriptions} SET sentnewsletters = sentnewsletters + 1
+                          WHERE newsletterid = :newsletterid AND userid = :userid",
+                        ['newsletterid' => $issue->newsletterid, 'userid' => $delivery->userid]
+                    );
+                    $sendinglimit--;
+                } else if ($debugoutput) {
+                    mtrace("No section of issue {$issue->id} is meant for user {$delivery->userid}: no mail sent.");
+                }
+                $DB->update_record('newsletter_deliveries', (object) [
+                    'id' => $delivery->id, 'delivered' => 1, 'deliverytime' => time(),
+                ]);
+                if ($sendinglimit <= 0) {
+                    break;
+                }
+            }
+        }
+
+        if (!$DB->record_exists('newsletter_deliveries', ['issueid' => $issue->id, 'delivered' => 0])) {
+            $DB->update_record('newsletter_issues', (object) [
+                'id' => $issue->id, 'delivered' => NEWSLETTER_DELIVERY_STATUS_DELIVERED, 'timemodified' => time(),
+            ]);
+        }
+        return $sendinglimit;
     }
 }

@@ -1,0 +1,34 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template mod_newsletter/email/article_card
+
+    Article on a tinted card, image on top.
+
+    Email markup: tables for layout, inline styles only.
+
+    Example context (json):
+    {"title": "Spring workshop", "subtitle": "12 March", "text": "<p>Bring your laptop.</p>", "hasimage": true, "imageurl": "https://example.org/photo.jpg", "imagealt": "Workshop", "haslink": true, "linkurl": "https://example.org", "linklabel": "Register", "theme": {"font": "Helvetica, Arial, sans-serif", "headingfont": "Georgia, serif", "accent": "#0f766e", "text": "#1f2328", "muted": "#4b5563", "background": "#e6f2f0", "card": "#ecf7f5", "radius": "12px"} }
+}}
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+<tr>
+<td bgcolor="{{theme.card}}" style="background-color: {{theme.card}}; border-radius: {{theme.radius}}; padding: 20px 24px;">
+{{#hasimage}}<img src="{{imageurl}}" alt="{{imagealt}}" width="488" style="display: block; width: 100%; max-width: 488px; height: auto; border: 0; border-radius: {{theme.radius}}; margin-bottom: 12px;">{{/hasimage}}
+{{> mod_newsletter/email/article_body }}
+</td>
+</tr>
+</table>

@@ -81,7 +81,8 @@ final class section_author_test extends \core_privacy\tests\provider_testcase {
      * @return void
      */
     public function test_contexts_and_users(): void {
-        $this->assertContains($this->context->id, provider::get_contexts_for_userid($this->author->id)->get_contextids());
+        $contextids = array_map('intval', provider::get_contexts_for_userid($this->author->id)->get_contextids());
+        $this->assertContains((int) $this->context->id, $contextids);
 
         $userlist = new userlist($this->context, 'mod_newsletter');
         provider::get_users_in_context($userlist);

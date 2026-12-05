@@ -222,6 +222,7 @@ final class send_newsletter_sections_test extends section_testcase {
      * @return void
      */
     public function test_event_overview_filled_at_send_time(): void {
+        $this->setAdminUser();
         $this->issue_with([['events', ['title' => 'Dates', 'source' => 'calendar', 'days' => 30], null]]);
         $this->getDataGenerator()->create_event([
             'name' => 'Added after writing', 'eventtype' => 'course', 'courseid' => $this->course->id,

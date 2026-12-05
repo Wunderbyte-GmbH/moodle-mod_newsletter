@@ -43,6 +43,10 @@ class restore_newsletter_activity_structure_step extends restore_activity_struct
         $userinfo = $this->get_setting_value('userinfo');
 
         $paths[] = new restore_path_element('newsletter', '/activity/newsletter');
+        $paths[] = new restore_path_element(
+            'newsletter_librarysection',
+            '/activity/newsletter/librarysections/librarysection'
+        );
         if ($userinfo) {
             $paths[] = new restore_path_element(
                 'newsletter_issue',
@@ -59,6 +63,10 @@ class restore_newsletter_activity_structure_step extends restore_activity_struct
             $paths[] = new restore_path_element(
                 'newsletter_delivery',
                 '/activity/newsletter/issues/issue/deliveries/delivery'
+            );
+            $paths[] = new restore_path_element(
+                'newsletter_section',
+                '/activity/newsletter/issues/issue/sections/section'
             );
         }
 
@@ -106,6 +114,48 @@ class restore_newsletter_activity_structure_step extends restore_activity_struct
             $this->issuestylesheets[$newitemid] = $stylesheet;
         }
         $this->set_mapping('newsletter_issue', $oldid, $newitemid, true); // Fourth parameter is restorefiles.
+    }
+
+    /**
+     * Restore one section of the section library.
+     *
+     * @param array $data the section record being restored
+     * @return void
+     */
+    protected function process_newsletter_librarysection($data) {
+        $this->restore_section((object) $data, 0);
+    }
+
+    /**
+     * Restore one section of an issue.
+     *
+     * @param array $data the section record being restored
+     * @return void
+     */
+    protected function process_newsletter_section($data) {
+        $this->restore_section((object) $data, (int) $this->get_new_parentid('newsletter_issue'));
+    }
+
+    /**
+     * Restore a section of the library or of an issue.
+     *
+     * @param \stdClass $data the section record being restored
+     * @param int $issueid the restored issue, 0 for the library
+     * @return void
+     */
+    private function restore_section(\stdClass $data, int $issueid): void {
+        global $DB;
+
+        $oldid = $data->id;
+        $data->newsletterid = $this->get_new_parentid('newsletter');
+        $data->issueid = $issueid;
+        $data->userfilter = \mod_newsletter\userfilter::clean_json($data->userfilter ?? '') ?: null;
+        $data->sourceid = empty($data->sourceid) ? 0 : (int) $this->get_mappingid('newsletter_section', $data->sourceid);
+        // Without user data the authors are not restored: the sections become the restorer's.
+        $data->authorid = (int) $this->get_mappingid('user', $data->authorid ?? 0) ?: $this->task->get_userid();
+        $data->usermodified = $this->task->get_userid();
+        $newitemid = $DB->insert_record('newsletter_sections', $data);
+        $this->set_mapping('newsletter_section', $oldid, $newitemid, true);
     }
 
     /**
@@ -186,6 +236,9 @@ class restore_newsletter_activity_structure_step extends restore_activity_struct
         $this->add_related_files('mod_newsletter', 'stylesheets', 'newsletter');
         $this->add_related_files('mod_newsletter', 'attachments', 'newsletter_issue');
         $this->add_related_files('mod_newsletter', 'issue', 'newsletter_issue');
+        $this->add_related_files('mod_newsletter', 'logo', null);
+        $this->add_related_files('mod_newsletter', 'section', 'newsletter_section');
+        $this->add_related_files('mod_newsletter', 'sectionimage', 'newsletter_section');
 
         // Point the issues at their restored stylesheet files.
         if (!empty($this->issuestylesheets)) {

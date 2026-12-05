@@ -233,10 +233,10 @@ final class issue_sections_test extends section_testcase {
         $PAGE->set_context($context);
         $_POST['sesskey'] = sesskey();
 
-        $this->expect_redirect(fn() => $this->newsletter->view($this->page_params(
+        $this->newsletter->view($this->page_params(
             NEWSLETTER_ACTION_DUPLICATE_ISSUE,
             [NEWSLETTER_PARAM_ISSUE => $this->issue->id]
-        )));
+        ));
 
         $copyid = (int) $DB->get_field_select(
             'newsletter_issues',

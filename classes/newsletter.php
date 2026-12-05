@@ -65,6 +65,15 @@ require_once($CFG->dirroot . '/repository/lib.php');
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class newsletter implements renderable {
+    /** File area of the newsletter logo shown in headers of section issues. */
+    const FILE_AREA_LOGO = 'logo';
+
+    /** Issue format: one html text. */
+    const FORMAT_HTML = 'html';
+
+    /** Issue format: composed of sections. */
+    const FORMAT_SECTIONS = 'sections';
+
     /** @var stdClass the newsletter record that contains the settings for this newsletter instance */
     private $instance = null;
 
@@ -683,6 +692,11 @@ class newsletter implements renderable {
         );
         $output .= $renderer->render($navigationbar);
 
+        if (($currentissue->format ?? self::FORMAT_HTML) === self::FORMAT_SECTIONS) {
+            $output .= $this->render_section_issue_body($currentissue);
+            return $output . $this->render_read_issue_footer($currentissue, $url ?? null, $navigationbar);
+        }
+
         // The issue body is authored by teachers and shown to everyone: remove scripts and the like first.
         $currentissue->htmlcontent = self::clean_issue_html($currentissue->htmlcontent);
 
@@ -709,6 +723,24 @@ class newsletter implements renderable {
         );
 
         $output .= $renderer->render(new \newsletter_issue($currentissue));
+        return $output . $this->render_read_issue_footer($currentissue, $url ?? null, $navigationbar);
+    }
+
+    /**
+     * The attachments and the edit button below an issue on the read page.
+     *
+     * @param stdClass $currentissue the issue
+     * @param moodle_url|null $url the edit link, for editors
+     * @param \newsletter_navigation_bar $navigationbar the navigation between issues
+     * @return string html
+     */
+    private function render_read_issue_footer(
+        stdClass $currentissue,
+        ?moodle_url $url,
+        \newsletter_navigation_bar $navigationbar
+    ): string {
+        $renderer = $this->get_renderer();
+        $output = '';
 
         $fs = get_file_storage();
         $files = $fs->get_area_files(
@@ -738,7 +770,7 @@ class newsletter implements renderable {
 
         $params = [
             'context' => $this->get_context(),
-            'objectid' => $params[NEWSLETTER_PARAM_ISSUE],
+            'objectid' => $currentissue->id,
             'other' => ['newsletterid' => $this->get_instance()->id],
         ];
 
@@ -747,6 +779,31 @@ class newsletter implements renderable {
 
         return $output;
     }
+
+    /**
+     * The body of a section issue for the read page, as the current user gets it.
+     *
+     * Editors see all sections as written; others see their sections with their placeholders.
+     *
+     * @param stdClass $issue the issue
+     * @return string html
+     */
+    private function render_section_issue_body(stdClass $issue): string {
+        global $USER;
+
+        $renderer = new \mod_newsletter\local\render\issue_renderer($this, $issue);
+        if (has_capability('mod/newsletter:editissue', $this->get_context())) {
+            $rendered = $renderer->render();
+        } else {
+            $rendered = $renderer->render($USER, false, false);
+        }
+        $body = $rendered->html;
+        if (preg_match('~<body[^>]*>(.*)</body>~si', $body, $matches)) {
+            $body = $matches[1];
+        }
+        return html_writer::div($body, 'mod-newsletter-sectionissue');
+    }
+
 
     /**
      * delete a single issue of a newsletter can only be done when not yet sent
@@ -1670,6 +1727,7 @@ class newsletter implements renderable {
      */
     private function delete_issue($issueid) {
         global $DB;
+        \mod_newsletter\local\section\issue_sections::delete_all($this, (int) $issueid);
         $DB->delete_records('newsletter_issues', ['id' => $issueid]);
     }
 
@@ -2672,6 +2730,8 @@ class newsletter implements renderable {
         $record->delivered = 0;
         // A copy is never sent by itself: it waits for a release like any draft.
         $record->draft = 1;
-        return $DB->insert_record('newsletter_issues', $record);
+        $newid = $DB->insert_record('newsletter_issues', $record);
+        \mod_newsletter\local\section\issue_sections::copy_all($this, $issueid, (int) $newid);
+        return $newid;
     }
 }

@@ -67,7 +67,7 @@ final class types_test extends section_testcase {
         }
         $this->assertSame($variants[0], $type->get_default_variant());
         $this->assertIsArray($type->get_default_data());
-        $this->assertSame([], $type->validate($type->get_default_data() + self::required_content($name)));
+        $this->assertSame([], $type->validate(self::required_content($name) + $type->get_default_data()));
     }
 
     /**
@@ -139,6 +139,7 @@ final class types_test extends section_testcase {
      * @return void
      */
     public function test_events_from_course_calendar(): void {
+        $this->setAdminUser();
         $now = time();
         $othercourse = $this->getDataGenerator()->create_course();
         $event = fn(string $name, int $start, int $courseid) => $this->getDataGenerator()->create_event([

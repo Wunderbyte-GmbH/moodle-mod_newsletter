@@ -47,16 +47,24 @@ class backup_newsletter_activity_structure_step extends backup_activity_structur
             ['id'],
             ['name', 'intro', 'introformat', 'timecreated', 'timemodified',
                     'subscriptionmode', 'allowguestusersubscriptions', 'welcomemessage',
-            'welcomemessageguestuser']
+            'welcomemessageguestuser', 'theme', 'accentcolor', 'footertext']
         );
+
+        $sectionfields = ['type', 'variant', 'sortorder', 'data', 'userfilter', 'status', 'sourceid', 'authorid',
+            'timecreated', 'timemodified'];
+        $librarysections = new backup_nested_element('librarysections');
+        $librarysection = new backup_nested_element('librarysection', ['id'], $sectionfields);
 
         $issues = new backup_nested_element('issues');
         $issue = new backup_nested_element(
             'issue',
             ['id'],
             ['title', 'htmlcontent', 'stylesheetid', 'publishon', 'delivered', 'toc', 'userfilter', 'draft',
-                'stylesheetpath', 'stylesheetname']
+                'format', 'theme', 'stylesheetpath', 'stylesheetname']
         );
+
+        $sections = new backup_nested_element('sections');
+        $section = new backup_nested_element('section', ['id'], $sectionfields);
 
         $subscriptions = new backup_nested_element('subscriptions');
         $subscription = new backup_nested_element(
@@ -82,7 +90,10 @@ class backup_newsletter_activity_structure_step extends backup_activity_structur
             ['userid', 'deliverytime', 'delivered']
         );
 
-        // Build the tree.
+        // Build the tree. The library comes first: sections of issues point at it.
+
+        $newsletter->add_child($librarysections);
+        $librarysections->add_child($librarysection);
 
         $newsletter->add_child($issues);
         $issues->add_child($issue);
@@ -96,8 +107,17 @@ class backup_newsletter_activity_structure_step extends backup_activity_structur
         $issue->add_child($deliveries);
         $deliveries->add_child($delivery);
 
+        $issue->add_child($sections);
+        $sections->add_child($section);
+
         // Define sources.
         $newsletter->set_source_table('newsletter', ['id' => backup::VAR_ACTIVITYID]);
+        // The section library is content, like the activity settings.
+        $librarysection->set_source_table(
+            'newsletter_sections',
+            ['newsletterid' => backup::VAR_PARENTID, 'issueid' => backup_helper::is_sqlparam(0)],
+            'id ASC'
+        );
 
         // All these source definitions only happen if we are including user info.
         if ($userinfo) {
@@ -121,6 +141,7 @@ class backup_newsletter_activity_structure_step extends backup_activity_structur
                 'newsletter_subscriptions',
                 ['newsletterid' => backup::VAR_PARENTID]
             );
+            $section->set_source_table('newsletter_sections', ['issueid' => backup::VAR_PARENTID], 'sortorder ASC, id ASC');
         }
 
         // Define id annotations; this activity has none to annotate.
@@ -130,12 +151,19 @@ class backup_newsletter_activity_structure_step extends backup_activity_structur
         $subscription->annotate_ids('user', 'userid');
         $subscription->annotate_ids('user', 'subscriberid');
         $subscription->annotate_ids('user', 'unsubscriberid');
+        $librarysection->annotate_ids('user', 'authorid');
+        $section->annotate_ids('user', 'authorid');
 
         // Define file annotations.
         $newsletter->annotate_files('mod_newsletter', 'intro', null); // This file area has no itemid.
         $newsletter->annotate_files('mod_newsletter', 'stylesheets', 'id');
         $issue->annotate_files('mod_newsletter', 'attachments', 'id');
         $issue->annotate_files('mod_newsletter', 'issue', 'id');
+        $newsletter->annotate_files('mod_newsletter', 'logo', null);
+        foreach (['section', 'sectionimage'] as $area) {
+            $librarysection->annotate_files('mod_newsletter', $area, 'id');
+            $section->annotate_files('mod_newsletter', $area, 'id');
+        }
 
         // Return the root element (newsletter), wrapped into standard activity structure.
         return $this->prepare_activity_structure($newsletter);

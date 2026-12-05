@@ -1,0 +1,43 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template mod_newsletter/email/cta_button
+
+    Call to action: text and a button on a tinted box.
+
+    Email markup: tables for layout, inline styles only.
+
+    Example context (json):
+    {"title": "Join the course", "text": "Places are limited.", "buttonlabel": "Enrol today", "buttonurl": "https://example.org", "hasbutton": true, "theme": {"font": "Helvetica, Arial, sans-serif", "headingfont": "Georgia, serif", "accent": "#0f766e", "text": "#1f2328", "muted": "#4b5563", "background": "#e6f2f0", "card": "#ecf7f5", "radius": "12px"} }
+}}
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+<tr>
+<td align="center" bgcolor="{{theme.card}}" style="background-color: {{theme.card}}; border-radius: {{theme.radius}}; padding: 24px; text-align: center;">
+{{#title}}<div style="font-family: {{theme.headingfont}}; font-size: 21px; font-weight: bold; line-height: 1.3;">{{title}}</div>{{/title}}
+{{#text}}<div style="margin-top: 6px;">{{text}}</div>{{/text}}
+{{#hasbutton}}
+<table role="presentation" cellpadding="0" cellspacing="0" border="0" align="center" style="margin: 16px auto 0;">
+<tr>
+<td align="center" bgcolor="{{theme.accent}}" style="background-color: {{theme.accent}}; border-radius: {{theme.radius}};">
+<a href="{{buttonurl}}" style="display: inline-block; padding: 12px 24px; font-family: {{theme.font}}; font-size: 16px; font-weight: bold; color: #ffffff; text-decoration: none; border-radius: {{theme.radius}};">{{buttonlabel}}</a>
+</td>
+</tr>
+</table>
+{{/hasbutton}}
+</td>
+</tr>
+</table>

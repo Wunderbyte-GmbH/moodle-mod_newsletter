@@ -99,6 +99,16 @@ class provider implements
             ],
             'privacy:metadata:newsletter_deliveries'
         );
+        $collection->add_database_table(
+            'newsletter_sections',
+            [
+                'authorid' => 'privacy:metadata:newsletter_sections:authorid',
+                'usermodified' => 'privacy:metadata:newsletter_sections:usermodified',
+                'data' => 'privacy:metadata:newsletter_sections:data',
+                'timemodified' => 'privacy:metadata:newsletter_sections:timemodified',
+            ],
+            'privacy:metadata:newsletter_sections'
+        );
 
         return $collection;
     }
@@ -115,6 +125,8 @@ class provider implements
             'SELECT newsletterid, unsubscriberid AS userid FROM {newsletter_subscriptions} WHERE unsubscriberid > 0',
             'SELECT newsletterid, userid FROM {newsletter_deliveries}',
             'SELECT i.newsletterid, b.userid FROM {newsletter_bounces} b JOIN {newsletter_issues} i ON i.id = b.issueid',
+            'SELECT newsletterid, authorid AS userid FROM {newsletter_sections} WHERE authorid > 0',
+            'SELECT newsletterid, usermodified AS userid FROM {newsletter_sections} WHERE usermodified > 0',
         ];
     }
 
@@ -229,6 +241,27 @@ class provider implements
                 ];
             }
 
+            // Sections the user wrote, in the library or in issues. They are course content and stay.
+            $sections = $DB->get_records_sql(
+                "SELECT s.id, s.type, s.data, s.status, s.timecreated, s.timemodified, i.title AS issuetitle
+                   FROM {newsletter_sections} s
+              LEFT JOIN {newsletter_issues} i ON i.id = s.issueid
+                  WHERE s.newsletterid = :newsletterid AND s.authorid = :userid
+               ORDER BY s.id",
+                ['newsletterid' => $cm->instance, 'userid' => $user->id]
+            );
+            foreach ($sections as $record) {
+                $section = new \mod_newsletter\local\section\section(0, $record);
+                $data['sectionsauthored'][] = [
+                    'title' => $section->get_title(),
+                    'type' => $record->type,
+                    'issue' => $record->issuetitle !== null ? format_string($record->issuetitle) : '',
+                    'status' => $record->status,
+                    'timecreated' => transform::datetime($record->timecreated),
+                    'timemodified' => transform::datetime($record->timemodified),
+                ];
+            }
+
             // Subscriptions of other users the user created or ended: only that it happened, not who.
             $data['subscriptionsofotherssubscribedbyyou'] = $DB->count_records_select(
                 'newsletter_subscriptions',
@@ -263,6 +296,8 @@ class provider implements
         }
         $DB->delete_records('newsletter_subscriptions', ['newsletterid' => $cm->instance]);
         $DB->delete_records('newsletter_deliveries', ['newsletterid' => $cm->instance]);
+        $DB->set_field('newsletter_sections', 'authorid', 0, ['newsletterid' => $cm->instance]);
+        $DB->set_field('newsletter_sections', 'usermodified', 0, ['newsletterid' => $cm->instance]);
         $DB->delete_records_select(
             'newsletter_bounces',
             'issueid IN (SELECT id FROM {newsletter_issues} WHERE newsletterid = :newsletterid)',
@@ -320,6 +355,16 @@ class provider implements
             "userid $usersql AND issueid IN (SELECT id FROM {newsletter_issues} WHERE newsletterid = :newsletterid)",
             $params
         );
+        // Sections are course content: they stay, without their author.
+        foreach (['authorid', 'usermodified'] as $actor) {
+            $DB->set_field_select(
+                'newsletter_sections',
+                $actor,
+                0,
+                "newsletterid = :newsletterid AND $actor $usersql",
+                $params
+            );
+        }
         foreach (['subscriberid', 'unsubscriberid'] as $actor) {
             $DB->set_field_select(
                 'newsletter_subscriptions',

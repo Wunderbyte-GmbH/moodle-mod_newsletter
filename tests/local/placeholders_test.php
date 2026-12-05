@@ -37,9 +37,13 @@ final class placeholders_test extends section_testcase {
      */
     private function values(array $user = []): array {
         $issue = $this->create_section_issue();
-        $recipient = $this->getDataGenerator()->create_user($user + [
+        $recipient = $this->getDataGenerator()->create_user([
             'firstname' => 'Anna Maria', 'lastname' => 'Berger', 'email' => 'anna@example.org',
         ]);
+        // Set directly: the generator strips tags, other sources of names (e.g. external auth) need not.
+        foreach ($user as $field => $value) {
+            $recipient->$field = $value;
+        }
         return placeholders::get_values($this->newsletter, $issue, $recipient);
     }
 
