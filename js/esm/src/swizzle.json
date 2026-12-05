@@ -1,0 +1,26 @@
+{
+  "Composer": {
+    "eject": "risky",
+    "wrap": "safe"
+  },
+  "Preview": {
+    "eject": "risky",
+    "wrap": "safe"
+  },
+  "composer/SectionForm": {
+    "eject": "prohibited",
+    "wrap": "risky"
+  },
+  "composer/SectionPreview": {
+    "eject": "safe",
+    "wrap": "safe"
+  },
+  "composer/SectionToolbar": {
+    "eject": "safe",
+    "wrap": "safe"
+  },
+  "composer/VariantPicker": {
+    "eject": "safe",
+    "wrap": "safe"
+  }
+}

@@ -94,6 +94,30 @@ class mod_newsletter_mod_form extends moodleform_mod {
         );
         $mform->addHelpButton('welcomemessage', 'welcomemessage', 'mod_newsletter');
 
+        $mform->addElement('header', 'header_design', get_string('header_design', 'mod_newsletter'));
+        $mform->addElement(
+            'select',
+            'theme',
+            get_string('templatestyle', 'mod_newsletter'),
+            \mod_newsletter\local\render\theme::get_options()
+        );
+        $mform->addHelpButton('theme', 'templatestyle', 'mod_newsletter');
+        $mform->setDefault('theme', \mod_newsletter\local\render\theme::DEFAULT);
+        $mform->addElement('text', 'accentcolor', get_string('accentcolor', 'mod_newsletter'), ['size' => 8, 'maxlength' => 7]);
+        $mform->setType('accentcolor', PARAM_RAW_TRIMMED);
+        $mform->addHelpButton('accentcolor', 'accentcolor', 'mod_newsletter');
+        $mform->addElement(
+            'filemanager',
+            'logo',
+            get_string('logo', 'mod_newsletter'),
+            null,
+            \mod_newsletter\newsletter::logo_options()
+        );
+        $mform->addHelpButton('logo', 'logo', 'mod_newsletter');
+        $mform->addElement('textarea', 'footertext', get_string('footertext', 'mod_newsletter'), ['rows' => 3, 'cols' => 50]);
+        $mform->setType('footertext', PARAM_TEXT);
+        $mform->addHelpButton('footertext', 'footertext', 'mod_newsletter');
+
         $mform->addElement(
             'header',
             'header_profilefield',
@@ -126,6 +150,41 @@ class mod_newsletter_mod_form extends moodleform_mod {
         $entry->stylesheets = $draftitemid;
 
         parent::set_data($entry);
+    }
+
+    /**
+     * Put the logo into a draft area.
+     *
+     * @param array $defaultvalues the form data
+     * @return void
+     */
+    public function data_preprocessing(&$defaultvalues) {
+        $draftitemid = file_get_submitted_draft_itemid('logo');
+        file_prepare_draft_area(
+            $draftitemid,
+            $this->context ? $this->context->id : null,
+            'mod_newsletter',
+            \mod_newsletter\newsletter::FILE_AREA_LOGO,
+            0,
+            \mod_newsletter\newsletter::logo_options()
+        );
+        $defaultvalues['logo'] = $draftitemid;
+    }
+
+    /**
+     * The accent colour must be a hex colour, if given.
+     *
+     * @param array $data the submitted data
+     * @param array $files the submitted files
+     * @return array errors
+     */
+    public function validation($data, $files) {
+        $errors = parent::validation($data, $files);
+        $accent = trim((string) ($data['accentcolor'] ?? ''));
+        if ($accent !== '' && \mod_newsletter\local\render\theme::clean_colour($accent) === null) {
+            $errors['accentcolor'] = get_string('accentcolorinvalid', 'mod_newsletter');
+        }
+        return $errors;
     }
 
     /**

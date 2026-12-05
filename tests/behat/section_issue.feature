@@ -24,7 +24,7 @@ Feature: Compose newsletter issues from sections
 
   Scenario: A teacher composes an issue from sections and reads it
     Given I am on the "School news" "newsletter activity" page logged in as "teacher1"
-    When I press "Create new issue"
+    When I follow "Create new issue"
     And I set the field "Issue title" to "December issue"
     And I press "Save changes"
     Then I should see "Header" in the "[aria-label='Sections of this issue']" "css_element"
@@ -46,7 +46,7 @@ Feature: Compose newsletter issues from sections
 
   Scenario: A teacher previews an issue for a subscriber
     Given I am on the "School news" "newsletter activity" page logged in as "teacher1"
-    And I press "Create new issue"
+    And I follow "Create new issue"
     And I set the field "Issue title" to "Preview issue"
     And I press "Save changes"
     And I click on "Intro text" "button" in the "[aria-label='Add section']" "css_element"
@@ -77,7 +77,7 @@ Feature: Compose newsletter issues from sections
     And I set the field "Status" in the "Library article" "table_row" to "Ready"
     And I log out
     When I am on the "School news" "newsletter activity" page logged in as "teacher1"
-    And I press "Create new issue"
+    And I follow "Create new issue"
     And I set the field "Issue title" to "Library issue"
     And I press "Save changes"
     And I click on "Library article" "button" in the "[aria-label='Section library']" "css_element"

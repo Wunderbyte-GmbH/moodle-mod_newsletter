@@ -44,7 +44,37 @@ const renderComposer = (canedit = true) => render(
     />
 );
 
+/** The dynamic forms the composer created, as a stand-in for core_form/dynamicform. */
+let forms: FakeDynamicForm[] = [];
+
+/** Records what the composer does with the server-rendered section form. */
+class FakeDynamicForm {
+    events = {FORM_SUBMITTED: 'submitted'};
+    listeners: Record<string, (event: CustomEvent) => void> = {};
+    loads: Record<string, unknown>[] = [];
+
+    constructor(public container: HTMLElement, public formclass: string) {
+        forms.push(this);
+    }
+
+    addEventListener(type: string, listener: (event: CustomEvent) => void) {
+        this.listeners[type] = listener;
+    }
+
+    load(args: Record<string, unknown>) {
+        this.loads.push(args);
+        return Promise.resolve();
+    }
+
+    /** Act as if the user saved the form and the server returned the section. */
+    submit(detail: unknown) {
+        this.listeners[this.events.FORM_SUBMITTED](new CustomEvent('submitted', {detail, cancelable: true}));
+    }
+}
+
 beforeEach(() => {
+    forms = [];
+    mockAmdModule('core_form/dynamicform', FakeDynamicForm);
     repo.renderPreview.mockResolvedValue({html: '<p>preview</p>', text: 'preview'});
 });
 
@@ -120,6 +150,23 @@ describe('Composer', () => {
 
         await waitFor(() => expect(repo.updateSectionLayout).toHaveBeenCalledWith(1, 'boxed', null));
         expect(within(screen.getByRole('group', {name: strings.layout})).getByRole('radio', {name: 'Boxed'})).toBeChecked();
+    });
+
+    it('loads the form of the selected section and shows what was saved', async() => {
+        renderComposer();
+
+        fireEvent.click(screen.getByRole('button', {name: 'Edit: Spring workshop'}));
+
+        await waitFor(() => expect(forms).toHaveLength(1));
+        expect(forms[0].formclass).toBe('mod_newsletter\\form\\section_form');
+        expect(forms[0].container).toHaveAttribute('data-region', 'section-form');
+        await waitFor(() => expect(forms[0].loads).toEqual([{sectionid: 2}]));
+
+        forms[0].submit({...section(2, 'article', 'Autumn workshop'), hasaudience: true});
+
+        await waitFor(() => expect(screen.getByText('Autumn workshop')).toBeInTheDocument());
+        expect(forms[0].loads).toHaveLength(2);
+        expect(repo.renderPreview).toHaveBeenCalledTimes(3);
     });
 
     it('changes the template style of the issue', async() => {

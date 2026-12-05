@@ -89,6 +89,8 @@ class issue_form extends moodleform {
         $context = $data['context'];
 
         $userfilter = $issue ? $issue->userfilter ?? null : null;
+        // New issues are composed of sections; older ones keep their html editor.
+        $sections = empty($issue->id) || ($issue->format ?? newsletter::FORMAT_HTML) === newsletter::FORMAT_SECTIONS;
         $newsletterid = $issue ? $issue->newsletterid : 0;
 
         $mform->addElement('hidden', 'id', $newsletter->get_course_module()->id);
@@ -97,6 +99,11 @@ class issue_form extends moodleform {
         $mform->setType('issue', PARAM_INT);
         $mform->addElement('hidden', 'action', NEWSLETTER_ACTION_EDIT_ISSUE);
         $mform->setType('action', PARAM_ALPHA);
+        if ($sections && !empty($issue->id)) {
+            // Without it, the issue opens in the composer instead of saving the settings.
+            $mform->addElement('hidden', 'settings', 1);
+            $mform->setType('settings', PARAM_BOOL);
+        }
 
         $mform->addElement(
             'header',
@@ -115,38 +122,40 @@ class issue_form extends moodleform {
         $mform->addRule('title', get_string('maximumchars', '', 255), 'maxlength', 255, 'client');
         $mform->addHelpButton('title', 'issue_title', 'mod_newsletter');
 
-        $mform->addElement(
-            'editor',
-            'htmlcontent',
-            get_string('issue_htmlcontent', 'mod_newsletter'),
-            null,
-            self::editor_options($context, (empty($issue->id) ? null : $issue->id))
-        );
-        $mform->setType('htmlcontent', PARAM_RAW);
-        $mform->addRule('htmlcontent', get_string('required'), 'required', null, 'client');
+        if (!$sections) {
+            $mform->addElement(
+                'editor',
+                'htmlcontent',
+                get_string('issue_htmlcontent', 'mod_newsletter'),
+                null,
+                self::editor_options($context, (empty($issue->id) ? null : $issue->id))
+            );
+            $mform->setType('htmlcontent', PARAM_RAW);
+            $mform->addRule('htmlcontent', get_string('required'), 'required', null, 'client');
 
-        $fs = get_file_storage();
-        $files = $fs->get_area_files(
-            $context->id,
-            'mod_newsletter',
-            NEWSLETTER_FILE_AREA_STYLESHEET,
-            $newsletter->get_instance()->id,
-            'filename',
-            false
-        );
-        $options = [];
-        $options[NEWSLETTER_DEFAULT_STYLESHEET] = get_string('default_stylesheet', 'mod_newsletter');
-        foreach ($files as $file) {
-            $options[$file->get_id()] = $file->get_filename();
+            $fs = get_file_storage();
+            $files = $fs->get_area_files(
+                $context->id,
+                'mod_newsletter',
+                NEWSLETTER_FILE_AREA_STYLESHEET,
+                $newsletter->get_instance()->id,
+                'filename',
+                false
+            );
+            $options = [];
+            $options[NEWSLETTER_DEFAULT_STYLESHEET] = get_string('default_stylesheet', 'mod_newsletter');
+            foreach ($files as $file) {
+                $options[$file->get_id()] = $file->get_filename();
+            }
+
+            $mform->addElement(
+                'select',
+                'stylesheetid',
+                get_string('issue_stylesheet', 'mod_newsletter'),
+                $options
+            );
+            $mform->setType('stylesheetid', PARAM_INT);
         }
-
-        $mform->addElement(
-            'select',
-            'stylesheetid',
-            get_string('issue_stylesheet', 'mod_newsletter'),
-            $options
-        );
-        $mform->setType('stylesheetid', PARAM_INT);
 
         $mform->addElement(
             'filemanager',
@@ -157,14 +166,16 @@ class issue_form extends moodleform {
         );
         $mform->addHelpButton('attachments', 'attachments', 'mod_newsletter');
 
-        $mform->addElement('header', 'toc_header', get_string('toc_header', 'mod_newsletter'));
-        $toctypes = [0 => get_string('toc_no', 'mod_newsletter'),
-            1 => get_string('toc_yes', 'mod_newsletter', 1),
-            2 => get_string('toc_yes', 'mod_newsletter', 2),
-            3 => get_string('toc_yes', 'mod_newsletter', 3),
-            4 => get_string('toc_yes', 'mod_newsletter', 4)];
-        $mform->addElement('select', 'toc', get_string('toc', 'mod_newsletter'), $toctypes);
-        $mform->addHelpButton('toc', 'toc', 'mod_newsletter');
+        if (!$sections) {
+            $mform->addElement('header', 'toc_header', get_string('toc_header', 'mod_newsletter'));
+            $toctypes = [0 => get_string('toc_no', 'mod_newsletter'),
+                1 => get_string('toc_yes', 'mod_newsletter', 1),
+                2 => get_string('toc_yes', 'mod_newsletter', 2),
+                3 => get_string('toc_yes', 'mod_newsletter', 3),
+                4 => get_string('toc_yes', 'mod_newsletter', 4)];
+            $mform->addElement('select', 'toc', get_string('toc', 'mod_newsletter'), $toctypes);
+            $mform->addHelpButton('toc', 'toc', 'mod_newsletter');
+        }
 
         $mform->addElement(
             'header',
@@ -222,7 +233,7 @@ class issue_form extends moodleform {
      */
     public function validation($data, $files) {
         $errors = parent::validation($data, $files);
-        if (empty($data['htmlcontent']['text'])) {
+        if ($this->_form->elementExists('htmlcontent') && empty($data['htmlcontent']['text'])) {
             $errors['htmlcontent'] = get_string('erroremptymessage', 'forum');
         }
         if (empty($data['title'])) {

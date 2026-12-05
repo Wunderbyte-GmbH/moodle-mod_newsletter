@@ -67,6 +67,9 @@ define('NEWSLETTER_ACTION_SUBSCRIBE_COHORTS', 'subscribecohorts');
 define('NEWSLETTER_ACTION_SUBSCRIBE', 'subscribe');
 define('NEWSLETTER_ACTION_UNSUBSCRIBE', 'unsubscribe');
 define('NEWSLETTER_ACTION_GUESTSUBSCRIBE', 'guestsubscribe');
+define('NEWSLETTER_ACTION_PREVIEW_ISSUE', 'previewissue');
+define('NEWSLETTER_ACTION_LIBRARY', 'library');
+define('NEWSLETTER_ACTION_EDIT_LIBRARY_SECTION', 'librarysection');
 
 define('NEWSLETTER_GROUP_ISSUES_BY_YEAR', 'year');
 define('NEWSLETTER_GROUP_ISSUES_BY_MONTH', 'month');

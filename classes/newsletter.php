@@ -363,6 +363,16 @@ class newsletter implements renderable {
                 require_capability('mod/newsletter:editissue', $this->context);
                 $output = $this->view_edit_issue_page($params);
                 break;
+            case NEWSLETTER_ACTION_PREVIEW_ISSUE:
+                require_capability('mod/newsletter:editissue', $this->context);
+                $output = $this->view_preview_issue_page($params);
+                break;
+            case NEWSLETTER_ACTION_LIBRARY:
+                $output = $this->view_library_page();
+                break;
+            case NEWSLETTER_ACTION_EDIT_LIBRARY_SECTION:
+                $output = $this->view_edit_library_section_page();
+                break;
             case NEWSLETTER_ACTION_READ_ISSUE:
                 require_capability('mod/newsletter:readissue', $this->context);
                 $output = $this->view_read_issue_page($params);
@@ -580,6 +590,17 @@ class newsletter implements renderable {
                 has_capability('mod/newsletter:managesubscriptions', $this->context)
             )
         );
+
+        if (
+            has_capability('mod/newsletter:writesection', $this->context)
+            || has_capability('mod/newsletter:editissue', $this->context)
+        ) {
+            $output .= html_writer::link(
+                $this->get_library_url(),
+                get_string('sectionlibrarylink', 'mod_newsletter'),
+                ['class' => 'btn btn-secondary m-2']
+            );
+        }
 
         if (
             has_capability('mod/newsletter:manageownsubscription', $this->context) &&
@@ -897,7 +918,14 @@ class newsletter implements renderable {
             $issue->stylesheetid = NEWSLETTER_DEFAULT_STYLESHEET;
             $issue->delivered = NEWSLETTER_DELIVERY_STATUS_UNKNOWN;
             $issue->draft = $this->can_publish() ? 0 : 1;
+            $issue->format = self::FORMAT_SECTIONS;
+        } else if (
+            ($issue->format ?? self::FORMAT_HTML) === self::FORMAT_SECTIONS
+            && !optional_param('settings', 0, PARAM_BOOL)
+        ) {
+            return $this->view_compose_issue_page($issue);
         }
+        $sectionissue = ($issue->format ?? self::FORMAT_HTML) === self::FORMAT_SECTIONS;
         // Publishon can not be altered, if delivery has already started or been completed.
         $deliverystarted = 'yes';
         if ($issue->delivered == NEWSLETTER_DELIVERY_STATUS_UNKNOWN || $issue->delivered == NEWSLETTER_DELIVERY_STATUS_FAILED) {
@@ -976,8 +1004,10 @@ class newsletter implements renderable {
             $fpoptions['h5p'] = $h5poptions;
         }
 
-        $editor = new newsletter_editor();
-        $editor->use_editor('id_htmlcontent', $options, $fpoptions, $issue, $files);
+        if (!$sectionissue) {
+            $editor = new newsletter_editor();
+            $editor->use_editor('id_htmlcontent', $options, $fpoptions, $issue, $files);
+        }
         $mform = new issue_form(
             null,
             ['newsletter' => $this, 'issue' => $issue, 'context' => $context]
@@ -1032,9 +1062,12 @@ class newsletter implements renderable {
             );
         } else if ($data = $mform->get_data()) {
             if (!$data->issue) {
-                $this->add_issue($data);
+                $saved = $this->add_issue($data);
             } else {
-                $this->update_issue($data);
+                $saved = $this->update_issue($data);
+            }
+            if (($saved->format ?? self::FORMAT_HTML) === self::FORMAT_SECTIONS) {
+                redirect($this->get_issue_url((int) $saved->id, NEWSLETTER_ACTION_EDIT_ISSUE));
             }
             redirect($this->get_url());
         }
@@ -1062,6 +1095,379 @@ class newsletter implements renderable {
         $CFG->texteditors = $texteditors;
         $output .= $renderer->render_footer();
         return $output;
+    }
+
+    /**
+     * The url of an issue page.
+     *
+     * @param int $issueid the issue
+     * @param string $action the page, e.g. NEWSLETTER_ACTION_EDIT_ISSUE
+     * @return moodle_url
+     */
+    public function get_issue_url(int $issueid, string $action): moodle_url {
+        return new moodle_url('/mod/newsletter/view.php', [
+            NEWSLETTER_PARAM_ID => $this->get_course_module()->id,
+            NEWSLETTER_PARAM_ACTION => $action,
+            NEWSLETTER_PARAM_ISSUE => $issueid,
+        ]);
+    }
+
+    /**
+     * The url of the section library, or of a page of it.
+     *
+     * @param array $params more parameters
+     * @param string $action the library page
+     * @return moodle_url
+     */
+    public function get_library_url(array $params = [], string $action = NEWSLETTER_ACTION_LIBRARY): moodle_url {
+        return new moodle_url('/mod/newsletter/view.php', [
+            NEWSLETTER_PARAM_ID => $this->get_course_module()->id,
+            NEWSLETTER_PARAM_ACTION => $action,
+        ] + $params);
+    }
+
+    /**
+     * The page header of the newsletter.
+     *
+     * @return string html
+     */
+    private function render_page_header(): string {
+        return $this->get_renderer()->render(
+            new \newsletter_header(
+                $this->get_instance(),
+                $this->get_context(),
+                false,
+                $this->get_course_module()->id
+            )
+        );
+    }
+
+    /**
+     * The composer of a section issue.
+     *
+     * @param stdClass $issue the issue
+     * @return string html
+     */
+    private function view_compose_issue_page(stdClass $issue): string {
+        global $OUTPUT;
+
+        $sections = new \mod_newsletter\local\section\issue_sections($this, $issue);
+        $output = $this->render_page_header();
+        $output .= $OUTPUT->heading(format_string($issue->title, true, ['context' => $this->get_context()]), 2);
+
+        $output .= html_writer::start_div('d-flex flex-wrap gap-2 mb-3');
+        $output .= $OUTPUT->single_button(
+            $this->get_issue_url((int) $issue->id, NEWSLETTER_ACTION_PREVIEW_ISSUE),
+            get_string('preview'),
+            'get'
+        );
+        $settingsurl = $this->get_issue_url((int) $issue->id, NEWSLETTER_ACTION_EDIT_ISSUE);
+        $settingsurl->param('settings', 1);
+        $output .= html_writer::link($settingsurl, get_string('issuesettings', 'mod_newsletter'), ['class' => 'btn btn-secondary']);
+        $output .= html_writer::link(
+            $this->get_issue_url((int) $issue->id, NEWSLETTER_ACTION_READ_ISSUE),
+            get_string('issueview', 'mod_newsletter'),
+            ['class' => 'btn btn-secondary']
+        );
+        $output .= html_writer::end_div();
+
+        if (!$sections->can_edit()) {
+            $output .= $OUTPUT->notification(get_string('issuesectionsfrozen', 'mod_newsletter'), 'info', false);
+        }
+
+        $library = [];
+        if ($sections->can_edit()) {
+            $librarysections = (new \mod_newsletter\local\section\library($this))
+                ->get_sections(\mod_newsletter\local\section\section::STATUS_READY);
+            foreach ($librarysections as $section) {
+                $type = $section->get_section_type();
+                $library[] = [
+                    'id' => (int) $section->get('id'),
+                    'title' => $section->get_title(),
+                    'typelabel' => $type ? $type->get_label() : (string) $section->get('type'),
+                ];
+            }
+        }
+
+        $newslettertheme = \mod_newsletter\local\render\theme::get_options()[$this->get_instance()->theme ?? '']
+            ?? \mod_newsletter\local\render\theme::get_options()[\mod_newsletter\local\render\theme::DEFAULT];
+        $strings = [
+            'addsection' => get_string('addsection', 'mod_newsletter'),
+            'audience' => get_string('sectionaudience', 'mod_newsletter'),
+            'cancel' => get_string('cancel'),
+            'confirmremove' => get_string('sectionconfirmremove', 'mod_newsletter'),
+            'duplicate' => get_string('duplicate'),
+            'edit' => get_string('edit'),
+            'layout' => get_string('sectionlayout', 'mod_newsletter'),
+            'library' => get_string('sectionlibrary', 'mod_newsletter'),
+            'libraryempty' => get_string('sectionlibraryempty', 'mod_newsletter'),
+            'movedown' => get_string('movedown'),
+            'moveup' => get_string('moveup'),
+            'preview' => get_string('preview'),
+            'remove' => get_string('remove'),
+            'removequestion' => get_string('sectionremovequestion', 'mod_newsletter'),
+            'sections' => get_string('issuesections', 'mod_newsletter'),
+            'selectsection' => get_string('sectionselect', 'mod_newsletter'),
+            'styledefault' => get_string('themenewsletter', 'mod_newsletter', $newslettertheme),
+            'templatestyle' => get_string('templatestyle', 'mod_newsletter'),
+        ];
+        $output .= html_writer::react_component('@moodle/lms/mod_newsletter/Composer', [
+            'issueid' => (int) $issue->id,
+            'structure' => \mod_newsletter\external\helper::export_issue($this, $issue, $sections),
+            'strings' => $strings,
+            'library' => $library,
+        ]);
+        $output .= $this->get_renderer()->render_footer();
+        return $output;
+    }
+
+    /**
+     * The preview of a section issue: desktop, mobile and plain text, as any recipient gets it.
+     *
+     * @param array $params the page parameters
+     * @return string html
+     */
+    private function view_preview_issue_page(array $params): string {
+        global $OUTPUT, $USER;
+
+        $issue = $this->get_issue($params[NEWSLETTER_PARAM_ISSUE]);
+        if (!$issue || ($issue->format ?? self::FORMAT_HTML) !== self::FORMAT_SECTIONS) {
+            throw new moodle_exception('invalidrecord', 'error', '', 'newsletter_issues');
+        }
+
+        $users = [['id' => (int) $USER->id, 'name' => fullname($USER)]];
+        if (has_capability('mod/newsletter:managesubscriptions', $this->get_context())) {
+            $enrolled = get_enrolled_users(
+                $this->get_context(),
+                'mod/newsletter:viewnewsletter',
+                0,
+                'u.*',
+                'u.lastname, u.firstname',
+                0,
+                500
+            );
+            foreach ($enrolled as $user) {
+                if ((int) $user->id !== (int) $USER->id) {
+                    $users[] = ['id' => (int) $user->id, 'name' => fullname($user)];
+                }
+            }
+        }
+
+        $title = format_string($issue->title, true, ['context' => $this->get_context()]);
+        $output = $this->render_page_header();
+        $output .= $OUTPUT->heading(get_string('previewissue', 'mod_newsletter', $title), 2);
+        $output .= html_writer::div(
+            html_writer::link(
+                $this->get_issue_url((int) $issue->id, NEWSLETTER_ACTION_EDIT_ISSUE),
+                get_string('backtocomposer', 'mod_newsletter')
+            ),
+            'mb-3'
+        );
+        $output .= html_writer::react_component('@moodle/lms/mod_newsletter/Preview', [
+            'issueid' => (int) $issue->id,
+            'users' => $users,
+            'userid' => (int) $USER->id,
+            'strings' => [
+                'desktop' => get_string('previewdesktop', 'mod_newsletter'),
+                'mobile' => get_string('previewmobile', 'mod_newsletter'),
+                'plaintext' => get_string('previewplaintext', 'mod_newsletter'),
+                'previewas' => get_string('previewas', 'mod_newsletter'),
+                'preview' => get_string('preview'),
+                'sendtestmail' => get_string('sendtestmail', 'mod_newsletter'),
+                'testmailsent' => get_string('testmailsent', 'mod_newsletter'),
+            ],
+        ]);
+        $output .= $this->get_renderer()->render_footer();
+        return $output;
+    }
+
+    /**
+     * The section library: sections written ahead of time for later issues.
+     *
+     * @return string html
+     */
+    private function view_library_page(): string {
+        global $OUTPUT;
+
+        $context = $this->get_context();
+        $library = new \mod_newsletter\local\section\library($this);
+        if (!$library->can_write() && !has_capability('mod/newsletter:editissue', $context)) {
+            throw new \required_capability_exception($context, 'mod/newsletter:writesection', 'nopermissions', '');
+        }
+
+        $sectionid = optional_param('section', 0, PARAM_INT);
+        $status = optional_param('setstatus', '', PARAM_ALPHA);
+        if ($sectionid && $status !== '') {
+            require_sesskey();
+            $library->set_status($sectionid, $status);
+            redirect($this->get_library_url());
+        }
+
+        $output = $this->render_page_header();
+        $deleteid = optional_param('delete', 0, PARAM_INT);
+        if ($deleteid) {
+            $section = $library->get_section($deleteid);
+            $library->require_edit($section);
+            if (optional_param('confirm', 0, PARAM_BOOL) && confirm_sesskey()) {
+                $library->delete($deleteid);
+                redirect($this->get_library_url());
+            }
+            $output .= $OUTPUT->confirm(
+                get_string('sectiondeleteconfirm', 'mod_newsletter', s($section->get_title())),
+                new \single_button(
+                    $this->get_library_url(['delete' => $deleteid, 'confirm' => 1, 'sesskey' => sesskey()]),
+                    get_string('delete'),
+                    'post',
+                    \single_button::BUTTON_DANGER
+                ),
+                $this->get_library_url()
+            );
+            return $output . $this->get_renderer()->render_footer();
+        }
+
+        $output .= $OUTPUT->heading(get_string('sectionlibrary', 'mod_newsletter'), 2);
+        $output .= html_writer::div(get_string('sectionlibraryinfo', 'mod_newsletter'), 'mb-3');
+        if ($library->can_write()) {
+            $output .= $OUTPUT->single_button(
+                $this->get_library_url([], NEWSLETTER_ACTION_EDIT_LIBRARY_SECTION),
+                get_string('newsection', 'mod_newsletter'),
+                'get',
+                ['type' => \single_button::BUTTON_PRIMARY]
+            );
+        }
+
+        $sections = $library->get_sections();
+        if (!$sections) {
+            $output .= html_writer::div(get_string('sectionlibrarynone', 'mod_newsletter'), 'my-3');
+            return $output . $this->get_renderer()->render_footer();
+        }
+
+        $statuses = [];
+        foreach (\mod_newsletter\local\section\section::get_statuses() as $name) {
+            $statuses[$name] = get_string('sectionstatus' . $name, 'mod_newsletter');
+        }
+        $table = new \html_table();
+        $table->attributes['class'] = 'generaltable mt-3';
+        $table->head = [
+            get_string('sectiontitle', 'mod_newsletter'),
+            get_string('sectiontype', 'mod_newsletter'),
+            get_string('author', 'search'),
+            get_string('status'),
+            get_string('lastmodified'),
+            get_string('actions'),
+        ];
+        foreach ($sections as $section) {
+            $type = $section->get_section_type();
+            $author = $section->get('authorid') ? \core_user::get_user($section->get('authorid')) : null;
+            $current = (string) $section->get('status');
+            if ($library->can_edit($section)) {
+                $select = new \single_select(
+                    $this->get_library_url(['section' => $section->get('id'), 'sesskey' => sesskey()]),
+                    'setstatus',
+                    $statuses,
+                    $current,
+                    null
+                );
+                $select->set_label(get_string('status'), ['class' => 'visually-hidden']);
+                $statuscell = $OUTPUT->render($select);
+                $actions = $OUTPUT->action_icon(
+                    $this->get_library_url(['section' => $section->get('id')], NEWSLETTER_ACTION_EDIT_LIBRARY_SECTION),
+                    new \pix_icon('t/edit', get_string('edit'))
+                ) . $OUTPUT->action_icon(
+                    $this->get_library_url(['delete' => $section->get('id')]),
+                    new \pix_icon('t/delete', get_string('delete'))
+                );
+            } else {
+                $statuscell = $statuses[$current] ?? s($current);
+                $actions = '';
+            }
+            $table->data[] = [
+                s($section->get_title()),
+                s($type ? $type->get_label() : $section->get('type')),
+                $author ? fullname($author) : '',
+                $statuscell,
+                userdate($section->get('timemodified'), get_string('strftimedatetimeshort', 'langconfig')),
+                $actions,
+            ];
+        }
+        $output .= html_writer::table($table);
+        return $output . $this->get_renderer()->render_footer();
+    }
+
+    /**
+     * Write a new library section, or change one.
+     *
+     * @return string html
+     */
+    private function view_edit_library_section_page(): string {
+        global $OUTPUT;
+
+        $context = $this->get_context();
+        $library = new \mod_newsletter\local\section\library($this);
+        $sectionid = optional_param('section', 0, PARAM_INT);
+        if ($sectionid) {
+            $section = $library->get_section($sectionid);
+            $library->require_edit($section);
+            $type = $section->get_section_type();
+            if (!$type) {
+                throw new moodle_exception('sectiontypeunknown', 'mod_newsletter', '', s($section->get('type')));
+            }
+        } else {
+            if (!$library->can_write()) {
+                throw new \required_capability_exception($context, 'mod/newsletter:writesection', 'nopermissions', '');
+            }
+            $section = null;
+            $type = \mod_newsletter\local\section\registry::get_type(optional_param('type', '', PARAM_ALPHANUMEXT));
+        }
+
+        $output = $this->render_page_header();
+        $output .= $OUTPUT->heading(
+            get_string($section ? 'editsection' : 'newsection', 'mod_newsletter'),
+            2
+        );
+
+        if (!$type) {
+            // First the type: the form depends on it.
+            $types = [];
+            foreach (\mod_newsletter\local\section\registry::get_types() as $name => $candidate) {
+                $types[$name] = $candidate->get_label();
+            }
+            $select = new \single_select(
+                $this->get_library_url([], NEWSLETTER_ACTION_EDIT_LIBRARY_SECTION),
+                'type',
+                $types,
+                '',
+                ['' => 'choosedots']
+            );
+            $select->set_label(get_string('sectiontype', 'mod_newsletter'));
+            $output .= $OUTPUT->render($select);
+            $output .= html_writer::div(html_writer::link($this->get_library_url(), get_string('cancel')), 'mt-3');
+            return $output . $this->get_renderer()->render_footer();
+        }
+
+        $form = new \mod_newsletter\form\library_section_form(
+            $this->get_library_url(['type' => $type->get_name(), 'section' => $sectionid], NEWSLETTER_ACTION_EDIT_LIBRARY_SECTION),
+            ['newsletter' => $this, 'type' => $type]
+        );
+        if ($form->is_cancelled()) {
+            redirect($this->get_library_url());
+        }
+        if ($data = $form->get_data()) {
+            $data = (array) $data;
+            if (!$section) {
+                $section = $library->create($type->get_name());
+            }
+            $content = \mod_newsletter\local\section\form_data::save_files($type, $section, $data, $context);
+            $library->update_content($section, $content, $data['variant']);
+            redirect($this->get_library_url());
+        }
+
+        $form->set_data(\mod_newsletter\local\section\form_data::for_form($type, $section, $context) + [
+            'section' => $sectionid,
+            'variant' => $section ? $type->resolve_variant((string) $section->get('variant')) : $type->get_default_variant(),
+        ]);
+        $output .= $form->render();
+        return $output . $this->get_renderer()->render_footer();
     }
 
     /**
@@ -1576,22 +1982,21 @@ class newsletter implements renderable {
 
         $issue->id = $DB->insert_record('newsletter_issues', $issue);
 
-        $issue->htmlcontent = file_save_draft_area_files(
-            $data->htmlcontent['itemid'],
-            $context->id,
-            'mod_newsletter',
-            NEWSLETTER_FILE_AREA_ISSUE,
-            $issue->id,
-            issue_form::editor_options($context, $issue->id),
-            $data->htmlcontent['text']
-        );
-
-        $DB->set_field(
-            'newsletter_issues',
-            'htmlcontent',
-            $issue->htmlcontent,
-            ['id' => $issue->id]
-        );
+        if ($issue->format === self::FORMAT_SECTIONS) {
+            $sections = new \mod_newsletter\local\section\issue_sections($this, $this->get_issue($issue->id));
+            $sections->add_default_sections();
+        } else {
+            $issue->htmlcontent = file_save_draft_area_files(
+                $data->htmlcontent['itemid'],
+                $context->id,
+                'mod_newsletter',
+                NEWSLETTER_FILE_AREA_ISSUE,
+                $issue->id,
+                issue_form::editor_options($context, $issue->id),
+                $data->htmlcontent['text']
+            );
+            $DB->set_field('newsletter_issues', 'htmlcontent', $issue->htmlcontent, ['id' => $issue->id]);
+        }
 
         $fileoptions = [
             'subdirs' => NEWSLETTER_FILE_OPTIONS_SUBDIRS, 'maxbytes' => 0,
@@ -1642,15 +2047,20 @@ class newsletter implements renderable {
         $issue->id = $data->issue;
         $issue->title = $data->title;
         $issue->newsletterid = $this->get_instance()->id;
-        $issue->htmlcontent = file_save_draft_area_files(
-            $data->htmlcontent['itemid'],
-            $context->id,
-            'mod_newsletter',
-            NEWSLETTER_FILE_AREA_ISSUE,
-            $issue->id,
-            issue_form::editor_options($context, $issue->id),
-            $data->htmlcontent['text']
-        );
+        $issue->format = $oldissue->format ?? self::FORMAT_HTML;
+        if ($issue->format !== self::FORMAT_SECTIONS) {
+            $issue->htmlcontent = file_save_draft_area_files(
+                $data->htmlcontent['itemid'],
+                $context->id,
+                'mod_newsletter',
+                NEWSLETTER_FILE_AREA_ISSUE,
+                $issue->id,
+                issue_form::editor_options($context, $issue->id),
+                $data->htmlcontent['text']
+            );
+            $issue->stylesheetid = $data->stylesheetid;
+            $issue->toc = $data->toc;
+        }
 
         // Publishing date and release must not be altered after the newsletter was sent.
         if (!$deliverystarted) {
@@ -1663,8 +2073,6 @@ class newsletter implements renderable {
             }
         }
 
-        $issue->stylesheetid = $data->stylesheetid;
-        $issue->toc = $data->toc;
         $fileoptions = [
             'subdirs' => NEWSLETTER_FILE_OPTIONS_SUBDIRS, 'maxbytes' => 0,
             'maxfiles' => -1,
@@ -1711,8 +2119,10 @@ class newsletter implements renderable {
             $issue->publishon = strtotime('+48 hours');
             $issue->draft = 1;
         }
-        $issue->stylesheetid = $data->stylesheetid;
-        $issue->toc = $data->toc;
+        // New issues are composed of sections.
+        $issue->format = self::FORMAT_SECTIONS;
+        $issue->stylesheetid = $data->stylesheetid ?? NEWSLETTER_DEFAULT_STYLESHEET;
+        $issue->toc = $data->toc ?? 0;
         $issue->userfilter = userfilter::return_json_from_form($data);
         $issue->timecreated = time();
         $issue->timemodified = $issue->timecreated;
@@ -2626,7 +3036,9 @@ class newsletter implements renderable {
         $now = time();
         $newsletter->timecreated = $now;
         $newsletter->timemodified = $now;
+        self::clean_design_settings($newsletter);
         $newsletter->id = $DB->insert_record('newsletter', $newsletter);
+        $this->save_logo($newsletter);
 
         $fileoptions = [
             'subdirs' => NEWSLETTER_FILE_OPTIONS_SUBDIRS, 'maxbytes' => 0,
@@ -2665,6 +3077,50 @@ class newsletter implements renderable {
     }
 
     /**
+     * Keep only valid template style and accent colour values.
+     *
+     * @param stdClass $data the newsletter record
+     * @return void
+     */
+    private static function clean_design_settings(stdClass $data): void {
+        if (isset($data->theme) && !in_array($data->theme, \mod_newsletter\local\render\theme::get_names(), true)) {
+            $data->theme = \mod_newsletter\local\render\theme::DEFAULT;
+        }
+        if (property_exists($data, 'accentcolor')) {
+            $data->accentcolor = \mod_newsletter\local\render\theme::clean_colour($data->accentcolor);
+        }
+    }
+
+    /**
+     * Options of the logo file manager.
+     *
+     * @return array
+     */
+    public static function logo_options(): array {
+        return ['subdirs' => 0, 'maxbytes' => 0, 'maxfiles' => 1, 'accepted_types' => ['web_image']];
+    }
+
+    /**
+     * Save the logo from the settings form.
+     *
+     * @param stdClass $data the newsletter record with the logo draft id, if the form was used
+     * @return void
+     */
+    private function save_logo(stdClass $data): void {
+        if (empty($data->logo)) {
+            return;
+        }
+        file_save_draft_area_files(
+            $data->logo,
+            $this->get_context()->id,
+            'mod_newsletter',
+            self::FILE_AREA_LOGO,
+            0,
+            self::logo_options()
+        );
+    }
+
+    /**
      * Update this instance in the database.
      *
      * @param stdClass $formdata - the data submitted from the form
@@ -2676,6 +3132,8 @@ class newsletter implements renderable {
         $now = time();
         $data->timemodified = $now;
         $data->id = $data->instance;
+        self::clean_design_settings($data);
+        $this->save_logo($data);
 
         $fileoptions = [
             'subdirs' => NEWSLETTER_FILE_OPTIONS_SUBDIRS, 'maxbytes' => 0,
