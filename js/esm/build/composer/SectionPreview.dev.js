@@ -9,18 +9,33 @@ import { jsxDEV } from "react/jsx-dev-runtime";
  * @copyright  2026 Wunderbyte GmbH <info@wunderbyte.at>
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { renderPreview } from "./repository";
 import { showError } from "./notify";
+const MAILWIDTH = 640;
 function SectionPreview({ issueid, sectionid, title, version, height }) {
   const [html, setHtml] = useState("");
   const [measured, setMeasured] = useState(0);
+  const [scale, setScale] = useState(1);
+  const box = useRef(null);
   const fit = /* @__PURE__ */ __name((event) => {
-    const content = event.currentTarget.contentDocument?.documentElement;
-    if (content && content.scrollHeight > 0) {
-      setMeasured(content.scrollHeight);
+    const body = event.currentTarget.contentDocument?.body;
+    const contentheight = body ? Math.ceil(body.getBoundingClientRect().height) : 0;
+    if (contentheight > 0) {
+      setMeasured(contentheight);
     }
   }, "fit");
+  useEffect(() => {
+    const element = box.current;
+    if (!element || typeof ResizeObserver === "undefined") {
+      return void 0;
+    }
+    const observer = new ResizeObserver(() => {
+      setScale(Math.min(1, element.clientWidth / MAILWIDTH) || 1);
+    });
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
   useEffect(() => {
     let active = true;
     renderPreview(issueid, sectionid, 0).then((result) => {
@@ -33,25 +48,35 @@ function SectionPreview({ issueid, sectionid, title, version, height }) {
       active = false;
     };
   }, [issueid, sectionid, version]);
-  return /* @__PURE__ */ jsxDEV(
+  const frameheight = measured || height;
+  return /* @__PURE__ */ jsxDEV("div", { ref: box, className: "nl-composer-preview-box overflow-hidden", style: { height: Math.ceil(frameheight * scale) }, children: /* @__PURE__ */ jsxDEV(
     "iframe",
     {
-      className: "nl-composer-preview d-block w-100 border-0",
+      className: "nl-composer-preview d-block border-0",
       title,
       sandbox: "allow-same-origin",
       srcDoc: html,
       onLoad: fit,
-      style: { height: measured || height }
+      style: {
+        width: scale < 1 ? MAILWIDTH : "100%",
+        height: frameheight,
+        transform: scale < 1 ? `scale(${scale})` : void 0,
+        transformOrigin: "top left"
+      }
     },
     void 0,
     false,
     {
       fileName: "public/mod/newsletter/js/esm/src/composer/SectionPreview.tsx",
-      lineNumber: 77,
-      columnNumber: 9
+      lineNumber: 97,
+      columnNumber: 13
     },
     this
-  );
+  ) }, void 0, false, {
+    fileName: "public/mod/newsletter/js/esm/src/composer/SectionPreview.tsx",
+    lineNumber: 96,
+    columnNumber: 9
+  }, this);
 }
 __name(SectionPreview, "SectionPreview");
 export {

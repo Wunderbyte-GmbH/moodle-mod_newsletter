@@ -106,7 +106,11 @@ export default function Preview({issueid, users, userid, strings}: PreviewProps)
                 </button>
             </div>
             {mode === 'plaintext' ? (
-                <pre data-region="preview-text" className="nl-preview-text border rounded p-3 bg-light">
+                <pre
+                    data-region="preview-text"
+                    className="nl-preview-text border rounded p-3 bg-light"
+                    style={{whiteSpace: 'pre-wrap'}}
+                >
                     {result?.text ?? ''}
                 </pre>
             ) : (

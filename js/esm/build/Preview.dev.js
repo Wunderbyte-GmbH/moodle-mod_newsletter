@@ -102,11 +102,23 @@ function Preview({ issueid, users, userid, strings }) {
       lineNumber: 79,
       columnNumber: 13
     }, this),
-    mode === "plaintext" ? /* @__PURE__ */ jsxDEV("pre", { "data-region": "preview-text", className: "nl-preview-text border rounded p-3 bg-light", children: result?.text ?? "" }, void 0, false, {
-      fileName: "public/mod/newsletter/js/esm/src/Preview.tsx",
-      lineNumber: 109,
-      columnNumber: 17
-    }, this) : /* @__PURE__ */ jsxDEV(
+    mode === "plaintext" ? /* @__PURE__ */ jsxDEV(
+      "pre",
+      {
+        "data-region": "preview-text",
+        className: "nl-preview-text border rounded p-3 bg-light",
+        style: { whiteSpace: "pre-wrap" },
+        children: result?.text ?? ""
+      },
+      void 0,
+      false,
+      {
+        fileName: "public/mod/newsletter/js/esm/src/Preview.tsx",
+        lineNumber: 109,
+        columnNumber: 17
+      },
+      this
+    ) : /* @__PURE__ */ jsxDEV(
       "iframe",
       {
         name: "nl-preview",
@@ -120,7 +132,7 @@ function Preview({ issueid, users, userid, strings }) {
       false,
       {
         fileName: "public/mod/newsletter/js/esm/src/Preview.tsx",
-        lineNumber: 113,
+        lineNumber: 117,
         columnNumber: 17
       },
       this

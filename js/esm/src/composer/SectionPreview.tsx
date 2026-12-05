@@ -22,9 +22,12 @@
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-import {useEffect, useState, type SyntheticEvent} from 'react';
+import {useEffect, useRef, useState, type SyntheticEvent} from 'react';
 import {renderPreview} from './repository';
 import {showError} from './notify';
+
+/** Width the frame is laid out at: the mail (600px) with its margin, so the desktop layout shows. */
+const MAILWIDTH = 640;
 
 /** Props of a section preview. */
 export interface SectionPreviewProps {
@@ -38,13 +41,15 @@ export interface SectionPreviewProps {
 }
 
 /**
- * The preview of one section.
+ * The preview of one section, laid out at mail width and scaled down to the column.
  *
  * @param props the props
  */
 export default function SectionPreview({issueid, sectionid, title, version, height}: SectionPreviewProps) {
     const [html, setHtml] = useState('');
     const [measured, setMeasured] = useState(0);
+    const [scale, setScale] = useState(1);
+    const box = useRef<HTMLDivElement>(null);
 
     /**
      * Fit the frame to its content once it has loaded.
@@ -52,11 +57,24 @@ export default function SectionPreview({issueid, sectionid, title, version, heig
      * @param event the load event of the frame
      */
     const fit = (event: SyntheticEvent<HTMLIFrameElement>) => {
-        const content = event.currentTarget.contentDocument?.documentElement;
-        if (content && content.scrollHeight > 0) {
-            setMeasured(content.scrollHeight);
+        const body = event.currentTarget.contentDocument?.body;
+        const contentheight = body ? Math.ceil(body.getBoundingClientRect().height) : 0;
+        if (contentheight > 0) {
+            setMeasured(contentheight);
         }
     };
+
+    useEffect(() => {
+        const element = box.current;
+        if (!element || typeof ResizeObserver === 'undefined') {
+            return undefined;
+        }
+        const observer = new ResizeObserver(() => {
+            setScale(Math.min(1, element.clientWidth / MAILWIDTH) || 1);
+        });
+        observer.observe(element);
+        return () => observer.disconnect();
+    }, []);
 
     useEffect(() => {
         let active = true;
@@ -73,14 +91,22 @@ export default function SectionPreview({issueid, sectionid, title, version, heig
         };
     }, [issueid, sectionid, version]);
 
+    const frameheight = measured || height;
     return (
-        <iframe
-            className="nl-composer-preview d-block w-100 border-0"
-            title={title}
-            sandbox="allow-same-origin"
-            srcDoc={html}
-            onLoad={fit}
-            style={{height: measured || height}}
-        />
+        <div ref={box} className="nl-composer-preview-box overflow-hidden" style={{height: Math.ceil(frameheight * scale)}}>
+            <iframe
+                className="nl-composer-preview d-block border-0"
+                title={title}
+                sandbox="allow-same-origin"
+                srcDoc={html}
+                onLoad={fit}
+                style={{
+                    width: scale < 1 ? MAILWIDTH : '100%',
+                    height: frameheight,
+                    transform: scale < 1 ? `scale(${scale})` : undefined,
+                    transformOrigin: 'top left',
+                }}
+            />
+        </div>
     );
 }
