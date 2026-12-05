@@ -1,63 +1,76 @@
 Moodle Newsletter Module
-============================
-A native newsletter module for creating, managing and sending newsletters.
+========================
 
-Required version of Moodle
-==========================
-This version works with Moodle release 2.7 and above.
+A newsletter activity for Moodle: write issues, manage subscriptions and send the issues by mail
+to the subscribers of a course.
 
-Free Software
-=============
-The newsletter module is 'free' software under the terms of the GNU GPLv3 License.
+Issues are composed from **sections**: header, intro text, articles, event overview, call to
+action, footer and free HTML. Each section has several layouts, and a template style (Classic,
+Fresh or Minimal) with your logo and accent colour sets the look. The mails use email-safe table
+layouts, so they work in Outlook, Gmail, Apple Mail and on phones.
 
-It can be obtained for free from:
-https://moodle.org/plugins/view.php?plugin=mod_newsletter
-and
-https://github.com/dasistwas/moodle-mod_newsletter
+![The composer of a newsletter issue](docs/images/composer.png)
 
-You have all the rights granted to you by the GPLv3 license.  If you are unsure about anything, then the
-FAQ - http://www.gnu.org/licenses/gpl-faq.html - is a good place to look.
+Features
+--------
 
-If you reuse any of the code then I kindly ask that you make reference to the original author.
+- **Composer**: add, move, duplicate and remove sections, change their layout and see every change
+  in a live preview.
+- **Section library**: several authors write sections ahead of time (Draft, Review, Ready); ready
+  sections are copied into issues.
+- **Personal mails**: placeholders such as `{firstname}`, sections only for some recipients
+  (conditions on profile fields), the recipient's language.
+- **Preview** as any participant, at desktop and phone width and as plain text, and a test mail to
+  yourself.
+- **Subscriptions**: opt-in, opt-out, forced or none; cohorts; guest sign-up with confirmation;
+  bounce handling; unsubscribe links.
+- **Extensible**: other plugins add section types through a Moodle hook.
 
-If you make improvements or bug fixes then I would appreciate if you would send them back to me by forking from
-https://github.com/dasistwas/moodle-mod_newsletter and doing a 'Pull Request' so that the rest of the
-Moodle community benefits.
+![The same issue in the three template styles](docs/images/template-styles.png)
 
-Supporting the development of the newsletter module
-===========================
-If you find the module useful, then consider contracting my company. 
+Documentation
+-------------
 
-Contact info@edulabs.org for details or visit http://www.edulabs.org
+- [User guide](docs/user-guide.md)
+- [Developer guide](docs/developer-guide.md)
+
+Requirements
+------------
+
+- Moodle 5.3 or later (branch `main`).
+- For Moodle 4.5, use the branch `MOODLE_405_STABLE`. It has the HTML editor only, without
+  section issues.
+- Cron must run: issues are sent by the scheduled task *Send newsletter*.
 
 Installation
-============
-1. Ensure you have the version of Moodle as stated above in 'Required version of Moodle'.  This is essential as the
-   format relies on underlying core code that is out of my control.
-2. Put Moodle in 'Maintenance Mode' (docs.moodle.org/en/admin/setting/maintenancemode) so that there are no
-   users using it bar you as the administrator - if you have not already done so.
-3. Copy 'newsletter' to '/mod/' if you have not already done so.
-4. Go back in as an administrator and follow standard the 'plugin' update notification.  If needed, go to
-   'Site administration' -> 'Notifications' if this does not happen.
-5. Put Moodle out of Maintenance Mode.
-6. You may need to check that the permissions within the 'newsletter' folder are 755 for folders and 644 for files.
+------------
 
-Uninstallation
-==============
-1. Put Moodle in 'Maintenance Mode' so that there are no users using it bar you as the administrator.
-2. In the block Administration go to Site administration -> Plugins -> Overview and click the uninstall link.
-3. In '/mod/' remove the folder 'newsletter'.
-4. Put Moodle out of Maintenance Mode.
+1. Put the code into `mod/newsletter` (in Moodle 5.3: `public/mod/newsletter`), for example:
 
-Upgrade Instructions
-====================
-1. Ensure you have the version of Moodle as stated above in 'Required version of Moodle'.  This is essential as the
-   format relies on underlying core code that is out of my control.
-2. Put Moodle in 'Maintenance Mode' so that there are no users using it bar you as the administrator.
-3. In '/mod/' move old 'newsletter' directory to a backup folder outside of Moodle.
-4. Copy new 'newsletter' to '/mod/'.
-5. Go back in as an administrator and follow standard the 'plugin' update notification.  If needed, go to
-   'Site administration' -> 'Notifications' if this does not happen.
-6. If automatic 'Purge all caches' appears not to work by lack of display etc. then perform a manual 'Purge all caches'
-   under 'Home -> Site administration -> Development -> Purge all caches'.
-7. Put Moodle out of Maintenance Mode.
+       git clone https://github.com/Wunderbyte-GmbH/moodle-mod_newsletter.git public/mod/newsletter
+
+2. Log in as administrator and follow the upgrade notification, or run
+   `php admin/cli/upgrade.php`.
+
+Upgrading
+---------
+
+1. Replace the code (for a git checkout: `git pull`).
+2. Run the upgrade as above. Existing issues keep the HTML editor; new issues are section issues.
+
+Uninstalling
+------------
+
+Go to *Site administration > Plugins > Plugins overview*, uninstall *Newsletter* and remove the
+folder `mod/newsletter`.
+
+License
+-------
+
+The newsletter module is free software under the terms of the GNU GPL v3 or later; see
+http://www.gnu.org/copyleft/gpl.html.
+
+Source code and issues: https://github.com/Wunderbyte-GmbH/moodle-mod_newsletter
+Plugin directory: https://moodle.org/plugins/mod_newsletter
+
+Originally developed by David Bogner (edulabs); maintained by Wunderbyte GmbH.
