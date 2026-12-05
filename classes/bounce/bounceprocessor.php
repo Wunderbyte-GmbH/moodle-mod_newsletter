@@ -26,6 +26,8 @@ namespace mod_newsletter\bounce;
 
 defined('MOODLE_INTERNAL') || die;
 
+// The class is autoloaded from inside functions (the scheduled task), where $CFG is not in scope otherwise.
+global $CFG;
 require_once ("$CFG->dirroot/mod/newsletter/lib.php");
 require_once ("$CFG->dirroot/mod/newsletter/lib/Handler.php");
 require_once ("$CFG->dirroot/mod/newsletter/lib/CwsDebug.php");
@@ -135,11 +137,6 @@ class bounceprocessor extends Handler {
      */
     public function process_bounces() {
         global $DB;
-        // TODO: threshhold should be a reasonable time between publishing date and a date where no bounces are expected anymore.
-        $threshold = $this->timecreated - 5 * 86400;
-        $this->issues = $DB->get_records_select('newsletter_issues', 'publishon > :threshold',
-            array('threshold' => $threshold), 'id', 'id, title');
-        $this->issueids = array_keys($this->issues);
         $this->result = $this->processMails();
 
         $getusersql = 'SELECT MAX(u.id)
@@ -151,53 +148,60 @@ class bounceprocessor extends Handler {
         $mails = $this->result->getMails();
         if (!empty($mails)) {
             foreach ($mails as $mail) {
+                // Only bounces of mails this site sent count: they quote our Message-ID with its token.
+                $sentissues = self::get_sent_issues_from_bounce($mail->getHeader() . "\n" . $mail->getBody());
                 $recipients = $mail->getRecipients();
-                $subject = $mail->getSubject();
                 foreach ($recipients as $recipient) {
 
                     $userid = $DB->get_field_sql($getusersql, array($recipient->getEmail()));
-                    // check if userid exists and if this bounce is already saved
-                    if ($userid) {
-                        $issueid = false;
-                        $bouncedata = new \stdClass();
-                        $bouncedata->timecreated = $this->timecreated;
-                        $bouncetype = $recipient->getBounceType();
-                        if ($bouncetype == 'blocked' || $bouncetype == 'hard') {
-                            $bouncedata->type = NEWSLETTER_BOUNCE_HARD;
-                        } else {
-                            $bouncedata->type = NEWSLETTER_BOUNCE_SOFT;
-                        }
-                        $bouncedata->userid = $userid;
-                        $bouncedata->statuscode = $recipient->getStatus();
-                        // Not used anymore. Same as timecreated. TODO: Remove.
-                        $bouncedata->timereceived = $mail->getDate();
-                        // Guesss the issue id the last guess is the latest issue.
-                        if (!empty($this->issues)) {
-                            foreach ($this->issues as $key => $value) {
-                                if (preg_match('/' . preg_quote($value->title, '/') . '/', $subject) == 1) {
-                                    $issueid = $key;
-                                    break;
-                                }
-                            }
-                            if ($issueid == false) {
-                                $issueid = max(array_keys($this->issues));
-                            }
-                        } else {
-                            $issueid = $DB->get_field_sql(
-                                'SELECT id, MAX(publishon) FROM {newsletter_issues} WHERE publishon < :time',
-                                array('time' => $this->timecreated));
-                        }
-                        $bouncedata->issueid = $issueid;
-                        $this->bounces[] = $bouncedata;
+                    if (!$userid || !isset($sentissues[$userid])) {
+                        continue;
                     }
+                    $bouncedata = new \stdClass();
+                    $bouncedata->timecreated = $this->timecreated;
+                    $bouncetype = $recipient->getBounceType();
+                    if ($bouncetype == 'blocked' || $bouncetype == 'hard') {
+                        $bouncedata->type = NEWSLETTER_BOUNCE_HARD;
+                    } else {
+                        $bouncedata->type = NEWSLETTER_BOUNCE_SOFT;
+                    }
+                    $bouncedata->userid = $userid;
+                    $bouncedata->statuscode = $recipient->getStatus();
+                    // Not used anymore. Same as timecreated. TODO: Remove.
+                    $bouncedata->timereceived = $mail->getDate();
+                    $bouncedata->issueid = $sentissues[$userid];
+                    $this->bounces[] = $bouncedata;
                 }
             }
         }
-        if (!empty($this->bounces)) {
+        // A test run only shows what would be recorded.
+        if (!empty($this->bounces) && !$this->testrun) {
             foreach ($this->bounces as $bounce) {
                 $DB->insert_record('newsletter_bounces', $bounce, false, true);
             }
         }
+    }
+
+    /**
+     * Find the newsletter mails a bounce refers to, from the Message-IDs it quotes.
+     *
+     * Only Message-IDs with a valid token count (see newsletter_get_email_message_id()), so a forged
+     * bounce cannot be pinned on a subscriber.
+     *
+     * @param string $content header and body of the bounce mail
+     * @return array issue id by recipient user id
+     */
+    public static function get_sent_issues_from_bounce(string $content): array {
+        $sent = [];
+        if (!preg_match_all('/<nl-(\d+)-(\d+)-([0-9a-f]{64})@/', $content, $matches, PREG_SET_ORDER)) {
+            return $sent;
+        }
+        foreach ($matches as [, $issueid, $userid, $token]) {
+            if (hash_equals(\mod_newsletter\newsletter::get_bounce_token((int) $issueid, (int) $userid), $token)) {
+                $sent[(int) $userid] = (int) $issueid;
+            }
+        }
+        return $sent;
     }
 
     /**

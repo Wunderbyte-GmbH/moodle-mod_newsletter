@@ -618,7 +618,8 @@ function newsletter_pluginfile(
         if (!$issue) {
             return false;
         }
-        $hidden = $issue->publishon > time() || !\mod_newsletter\userfilter::user_can_see_this_issue($issue);
+        $hidden = !\mod_newsletter\newsletter::is_issue_published($issue)
+            || !\mod_newsletter\userfilter::user_can_see_this_issue($issue);
         if ($hidden && !has_capability('mod/newsletter:editissue', $context)) {
             return false;
         }
@@ -796,5 +797,7 @@ function newsletter_extend_settings_navigation(
  * @return string A unique message-id
  */
 function newsletter_get_email_message_id($postid, $usertoid, $hostname) {
-    return '<' . hash('sha256', $postid . 'to' . $usertoid) . '@' . $hostname . '>';
+    // Bounces quote it, and the token proves the bounce refers to a mail this site sent.
+    $token = \mod_newsletter\newsletter::get_bounce_token((int) $postid, (int) $usertoid);
+    return '<nl-' . (int) $postid . '-' . (int) $usertoid . '-' . $token . '@' . $hostname . '>';
 }

@@ -646,8 +646,8 @@ class newsletter implements renderable {
                 'Wrong ' . NEWSLETTER_PARAM_ISSUE . ' parameter value: ' . $params[NEWSLETTER_PARAM_ISSUE]
             );
         }
-        // Unpublished issues are for their authors only.
-        if ($currentissue->publishon > time()) {
+        // Unpublished issues and drafts are for their authors only.
+        if (!self::is_issue_published($currentissue)) {
             require_capability('mod/newsletter:editissue', $this->get_context());
             require_capability('mod/newsletter:createissue', $this->get_context());
         }
@@ -850,6 +850,7 @@ class newsletter implements renderable {
             $issue->toc = 0;
             $issue->stylesheetid = NEWSLETTER_DEFAULT_STYLESHEET;
             $issue->delivered = NEWSLETTER_DELIVERY_STATUS_UNKNOWN;
+            $issue->draft = $this->can_publish() ? 0 : 1;
         }
         // Publishon can not be altered, if delivery has already started or been completed.
         $deliverystartedorcompleted = 'yes';
@@ -965,7 +966,7 @@ class newsletter implements renderable {
                 'itemid' => $draftideditor,
             ], 'deliverystarted' => $deliverystartedorcompleted,
             'toc' => $issue->toc, 'publishon' => $issue->publishon,
-            'stylesheetid' => $issue->stylesheetid,
+            'stylesheetid' => $issue->stylesheetid, 'draft' => $issue->draft ?? 0,
         ];
 
         // When we only want to recalculate filter.
@@ -1093,7 +1094,11 @@ class newsletter implements renderable {
             \context_course::instance($this->get_course()->id),
             COHORT_WITH_ENROLLED_MEMBERS_ONLY
         );
-        if (!empty($cohorts)) {
+        $canmanagecohorts = has_any_capability(
+            ['mod/newsletter:subscribecohort', 'mod/newsletter:unsubscribecohort'],
+            $this->get_context()
+        );
+        if (!empty($cohorts) && $canmanagecohorts) {
             $mform = new \mod_newsletter\subscription\mod_newsletter_subscriptions_admin_form(
                 null,
                 ['id' => $this->get_course_module()->id, 'course' => $this->get_course()]
@@ -1102,10 +1107,12 @@ class newsletter implements renderable {
                 // A multi-select with nothing selected is not submitted at all.
                 $cohortids = $data->cohorts ?? [];
                 if (isset($data->subscribe)) {
+                    require_capability('mod/newsletter:subscribecohort', $this->get_context());
                     foreach ($cohortids as $cohortid) {
                         $this->subscribe_cohort($cohortid);
                     }
                 } else if (isset($data->unsubscribe)) {
+                    require_capability('mod/newsletter:unsubscribecohort', $this->get_context());
                     foreach ($cohortids as $cohortid) {
                         $this->unsubscribe_cohort($cohortid);
                     }
@@ -1130,6 +1137,7 @@ class newsletter implements renderable {
         );
 
         if (optional_param('add', false, PARAM_BOOL) && confirm_sesskey()) {
+            require_capability('mod/newsletter:subscribeuser', $this->get_context());
             $userstosubscribe = $subscriberselector->get_selected_users();
             if (!empty($userstosubscribe)) {
                 foreach ($userstosubscribe as $user) {
@@ -1141,6 +1149,7 @@ class newsletter implements renderable {
         }
 
         if (optional_param('unsubscribe', false, PARAM_BOOL) && confirm_sesskey()) {
+            require_capability('mod/newsletter:editsubscription', $this->get_context());
             $userstoremove = $subscribedusers->get_selected_users();
             if (!empty($userstoremove)) {
                 foreach ($userstoremove as $user) {
@@ -1152,6 +1161,7 @@ class newsletter implements renderable {
         }
 
         if (optional_param('remove', false, PARAM_BOOL) && confirm_sesskey()) {
+            require_capability('mod/newsletter:deletesubscription', $this->get_context());
             $userstoremove = $subscribedusers->get_selected_users();
             if (!empty($userstoremove)) {
                 foreach ($userstoremove as $user) {
@@ -1173,7 +1183,7 @@ class newsletter implements renderable {
         );
 
         $output .= $renderer->render(new \newsletter_form($subscriberform, null));
-        if (!empty($cohorts)) {
+        if (!empty($cohorts) && $canmanagecohorts) {
             $output .= $renderer->render(new \newsletter_form($mform, null));
         }
         $output .= $renderer->render(new \newsletter_form($filterform));
@@ -1381,7 +1391,7 @@ class newsletter implements renderable {
         $currentissuelist = new \newsletter_issue_summary_list();
         foreach ($issues as $issue) {
             if ($issue->publishon >= $from && $issue->publishon < $to) { // If issue in timeslot.
-                if (!($issue->publishon > time() && !$editissue)) { // Do not display issues that.
+                if ($editissue || self::is_issue_published($issue)) { // Do not display issues that.
                     // Are not yet published.
                     $currentissuelist->add_issue_summary(
                         new \newsletter_issue_summary($issue, $editissue, $deleteissue, $duplicateissue)
@@ -1419,7 +1429,7 @@ class newsletter implements renderable {
                     );
                 }
                 $currentissuelist = new \newsletter_issue_summary_list();
-                if (!($issue->publishon > time() && !$editissue)) { // Do not display issues that
+                if ($editissue || self::is_issue_published($issue)) { // Do not display issues that
                     // are not yet published.
                     $currentissuelist->add_issue_summary(
                         new \newsletter_issue_summary($issue, $editissue, $deleteissue, $duplicateissue)
@@ -1464,6 +1474,7 @@ class newsletter implements renderable {
      * @return array number of pages
      */
     private function calculate_pages(int $total, int $from, int $count): array {
+        $count = max(1, $count);
         $pages = [];
         $pagenum = 1;
 
@@ -1594,9 +1605,15 @@ class newsletter implements renderable {
             $data->htmlcontent['text']
         );
 
-        // The publishon on date must not be altered after newsletter was sent.
+        // Publishing date and release must not be altered after the newsletter was sent.
         if (!$deliverystartedorcompleted) {
-            $issue->publishon = $data->publishon;
+            if ($this->can_publish()) {
+                $issue->publishon = $data->publishon;
+                $issue->draft = empty($data->draft) ? 0 : 1;
+            } else {
+                // Content changed by somebody who cannot publish needs to be released again.
+                $issue->draft = 1;
+            }
         }
 
         $issue->stylesheetid = $data->stylesheetid;
@@ -1639,7 +1656,14 @@ class newsletter implements renderable {
         $issue->newsletterid = $this->get_instance()->id;
         $issue->title = $data->title;
         $issue->htmlcontent = '';
-        $issue->publishon = $data->publishon;
+        if ($this->can_publish()) {
+            $issue->publishon = $data->publishon;
+            $issue->draft = empty($data->draft) ? 0 : 1;
+        } else {
+            // A draft: a user allowed to publish sets the date when releasing it.
+            $issue->publishon = strtotime('+48 hours');
+            $issue->draft = 1;
+        }
         $issue->stylesheetid = $data->stylesheetid;
         $issue->toc = $data->toc;
         $issue->userfilter = userfilter::return_json_from_form($data);
@@ -1892,7 +1916,23 @@ class newsletter implements renderable {
     }
 
     /**
-     * returns the previous issue of a newsletter instance
+     * The first of the given issues the current user may read: published and meant for them.
+     *
+     * @param stdClass[] $issues issue records in navigation order
+     * @return stdClass|null
+     */
+    private function first_visible_issue(array $issues): ?stdClass {
+        $editor = has_capability('mod/newsletter:editissue', $this->get_context());
+        foreach ($issues as $issue) {
+            if ($editor || (self::is_issue_published($issue) && userfilter::user_can_see_this_issue($issue))) {
+                return $issue;
+            }
+        }
+        return null;
+    }
+
+    /**
+     * returns the previous issue of a newsletter
      *
      * @param stdClass $issue
      * @return null|array <NULL, mixed>
@@ -1905,8 +1945,7 @@ class newsletter implements renderable {
                      AND i.publishon < :publishon
                 ORDER BY i.publishon DESC";
         $params = ['newsletterid' => $issue->newsletterid, 'publishon' => $issue->publishon];
-        $results = $DB->get_records_sql($query, $params);
-        return empty($results) ? null : reset($results);
+        return $this->first_visible_issue($DB->get_records_sql($query, $params));
     }
 
     /**
@@ -1923,8 +1962,7 @@ class newsletter implements renderable {
                      AND i.publishon > :publishon
                 ORDER BY i.publishon ASC";
         $params = ['newsletterid' => $issue->newsletterid, 'publishon' => $issue->publishon];
-        $results = $DB->get_records_sql($query, $params);
-        return empty($results) ? null : reset($results);
+        return $this->first_visible_issue($DB->get_records_sql($query, $params));
     }
 
     /**
@@ -1945,8 +1983,7 @@ class newsletter implements renderable {
             'newsletterid' => $issue->newsletterid, 'publishon' => $issue->publishon,
             'id' => $issue->id,
         ];
-        $results = $DB->get_records_sql($query, $params);
-        return empty($results) ? null : reset($results);
+        return $this->first_visible_issue($DB->get_records_sql($query, $params));
     }
 
     /**
@@ -1967,8 +2004,7 @@ class newsletter implements renderable {
             'newsletterid' => $issue->newsletterid, 'publishon' => $issue->publishon,
             'id' => $issue->id,
         ];
-        $results = $DB->get_records_sql($query, $params);
-        return empty($results) ? null : reset($results);
+        return $this->first_visible_issue($DB->get_records_sql($query, $params));
     }
 
     /**
@@ -2036,6 +2072,25 @@ class newsletter implements renderable {
     }
 
     /**
+     * Whether an issue is out for its readers: released (not a draft) and its publishing date reached.
+     *
+     * @param stdClass $issue the issue record
+     * @return bool
+     */
+    public static function is_issue_published(stdClass $issue): bool {
+        return empty($issue->draft) && $issue->publishon <= time();
+    }
+
+    /**
+     * Whether the current user may release issues and set their publishing date.
+     *
+     * @return bool
+     */
+    public function can_publish(): bool {
+        return has_capability('mod/newsletter:publishissue', $this->get_context());
+    }
+
+    /**
      * Clean the html of an issue body for output in Moodle pages and e-mails.
      *
      * Ids are kept, the table of contents links to them.
@@ -2056,12 +2111,32 @@ class newsletter implements renderable {
      * @return string
      */
     public function get_unsubscribe_token(int $userid): string {
+        return hash_hmac('sha256', 'unsubscribe:' . $userid . ':' . $this->get_instance()->id, self::get_token_secret());
+    }
+
+    /**
+     * Token in the Message-ID of a sent issue, so bounces can be traced to a mail this site really sent.
+     *
+     * @param int $issueid the issue sent
+     * @param int $userid the recipient
+     * @return string
+     */
+    public static function get_bounce_token(int $issueid, int $userid): string {
+        return hash_hmac('sha256', 'bounce:' . $issueid . ':' . $userid, self::get_token_secret());
+    }
+
+    /**
+     * Random site secret for the tokens in mails, created on first use.
+     *
+     * @return string
+     */
+    private static function get_token_secret(): string {
         $secret = get_config('mod_newsletter', 'unsubscribesecret');
         if (empty($secret)) {
             $secret = random_string(64);
             set_config('unsubscribesecret', $secret, 'mod_newsletter');
         }
-        return hash_hmac('sha256', 'unsubscribe:' . $userid . ':' . $this->get_instance()->id, $secret);
+        return $secret;
     }
 
     /**
@@ -2475,10 +2550,8 @@ class newsletter implements renderable {
         if (!$count) {
             $sql .= " GROUP BY u.id, ns.id ";
         }
-        if ($count && $getparams['orderby'] != '') {
-            $sql .= " GROUP BY u." . $getparams['orderby'];
-        }
-        if ($getparams['orderby'] != '') {
+        // Only the columns the filter form offers.
+        if (!$count && in_array($getparams['orderby'], ['lastname', 'firstname', 'email'], true)) {
             $sql .= " ORDER BY u." . $getparams['orderby'];
         }
 
@@ -2602,6 +2675,8 @@ class newsletter implements renderable {
         $record->timecreated = $now;
         $record->timemodified = $now;
         $record->delivered = 0;
+        // A copy is never sent by itself: it waits for a release like any draft.
+        $record->draft = 1;
         return $DB->insert_record('newsletter_issues', $record);
     }
 }

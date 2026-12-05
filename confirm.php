@@ -63,7 +63,9 @@ if ($user->confirmed) {
 // Guest signup links expire, and the cleanup task removes the account once they do. Refuse a stale link
 // explicitly instead of letting it work right up until the moment cron happens to run. The timeout is
 // measured from account creation, so it only makes sense for the accounts this module created itself.
-if ($guestuser) {
+// Whether the account is one of those is looked up, not taken from the link, which anyone can shorten.
+$isguestsignup = $guestuser || $DB->record_exists('newsletter_subscriptions', ['userid' => $userid, 'guestsignup' => 1]);
+if ($isguestsignup) {
     $timeout = get_config('mod_newsletter', 'activation_timeout');
     $timeout = !empty($timeout) ? (int) $timeout : DAYSECS;
     if (!empty($user->timecreated) && (time() - $user->timecreated) > $timeout) {
@@ -78,9 +80,14 @@ if ($authplugin->user_confirm($user->username, $secret) !== AUTH_CONFIRM_OK) {
 }
 
 $user = get_complete_user_data('id', $userid);
+// As in login/confirm.php: suspended accounts are confirmed, but not logged in.
+if (!empty($user->suspended)) {
+    redirect($viewurl);
+}
 complete_user_login($user);
+\core\session\manager::apply_concurrent_login_limit($user->id, session_id());
 
-if ($guestuser) {
+if ($isguestsignup) {
     $welcomemessage = $DB->get_field('newsletter', 'welcomemessageguestuser', ['id' => $newsletterid]);
     $default = get_string('welcometonewsletter_guestsubscription', 'mod_newsletter');
 } else {

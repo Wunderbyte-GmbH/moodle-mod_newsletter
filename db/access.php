@@ -59,7 +59,7 @@ $capabilities = [
 
     'mod/newsletter:publishissue' => ['captype' => 'write', 'contextlevel' => CONTEXT_MODULE,
         'riskbitmask' => RISK_SPAM,
-        'archetypes' => ['editingteacher' => CAP_ALLOW, 'manager' => CAP_ALLOW]],
+        'archetypes' => ['teacher' => CAP_ALLOW, 'editingteacher' => CAP_ALLOW, 'manager' => CAP_ALLOW]],
 
     'mod/newsletter:subscribeuser' => ['captype' => 'write', 'contextlevel' => CONTEXT_MODULE,
         'archetypes' => ['teacher' => CAP_ALLOW, 'editingteacher' => CAP_ALLOW,

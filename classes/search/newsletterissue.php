@@ -130,6 +130,19 @@ class newsletterissue extends \core_search\base {
             return \core_search\manager::ACCESS_DENIED;
         }
 
+        // The same rules as on the read page: capability, and the issue's user filter.
+        $cm = get_coursemodule_from_instance('newsletter', $myobject->newsletterid);
+        if (!$cm) {
+            return \core_search\manager::ACCESS_DELETED;
+        }
+        if (
+            !has_capability('mod/newsletter:readissue', \context_module::instance($cm->id))
+            || !\mod_newsletter\newsletter::is_issue_published($myobject)
+            || !\mod_newsletter\userfilter::user_can_see_this_issue($myobject)
+        ) {
+            return \core_search\manager::ACCESS_DENIED;
+        }
+
         return \core_search\manager::ACCESS_GRANTED;
     }
 

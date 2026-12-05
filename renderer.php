@@ -220,7 +220,7 @@ class mod_newsletter_renderer extends plugin_renderer_base {
             );
             $output .= html_writer::end_tag('div');
         }
-        if ($now < $issue->publishon && $issue->deleteissue) {
+        if (($issue->draft || $now < $issue->publishon) && $issue->deleteissue) {
             $output .= html_writer::start_tag(
                 'div',
                 ['class' => 'mod_newsletter__issue--summary__link-edit']
@@ -235,7 +235,12 @@ class mod_newsletter_renderer extends plugin_renderer_base {
             );
             $output .= html_writer::end_tag('div');
         }
-        if ($now > $issue->publishon) {
+        if ($issue->draft) {
+            $output .= html_writer::div(
+                get_string('issuedraftlabel', 'mod_newsletter'),
+                'badge bg-warning text-dark mod_newsletter__issue--summary__draft'
+            );
+        } else if ($now > $issue->publishon) {
             if ($issue->editissue) {
                 $output .= $this->render(
                     new newsletter_progressbar($issue->numnotyetdelivered, $issue->numdelivered)

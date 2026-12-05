@@ -22,7 +22,9 @@
  * @copyright 2018 David Bogner
  * @license   http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
+
 namespace mod_newsletter\task;
+
 use core_user;
 use mod_newsletter\cron_helper;
 use html_writer;
@@ -91,7 +93,7 @@ class send_newsletter extends \core\task\scheduled_task {
         );
         foreach ($issues as $issue) {
             if (
-                $issue->publishon <= time() && !$DB->record_exists(
+                empty($issue->draft) && $issue->publishon <= time() && !$DB->record_exists(
                     'newsletter_deliveries',
                     ['issueid' => $issue->id]
                 )

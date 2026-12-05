@@ -78,6 +78,10 @@ $params = [
         NEWSLETTER_PARAM_EMBED => optional_param(NEWSLETTER_PARAM_EMBED, '', PARAM_BOOL),
 ];
 
+// Paging values end up in a division and in a stored preference: keep them in a sane range.
+$params[NEWSLETTER_PARAM_COUNT] = max(1, min(1000, (int) $params[NEWSLETTER_PARAM_COUNT]));
+$params[NEWSLETTER_PARAM_FROM] = max(0, (int) $params[NEWSLETTER_PARAM_FROM]);
+
 if (
     get_user_preferences(NEWSLETTER_PREFERENCE_GROUP_BY, false) ||
         $params[NEWSLETTER_PARAM_GROUP_BY] != NEWSLETTER_GROUP_BY_DEFAULT

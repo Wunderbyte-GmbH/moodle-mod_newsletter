@@ -30,6 +30,9 @@
  * Structure step to restore one newsletter activity
  */
 class restore_newsletter_activity_structure_step extends restore_activity_structure_step {
+    /** @var array stylesheet [filepath, filename] by restored issue id, resolved once files are restored. */
+    protected $issuestylesheets = [];
+
     /**
      * Define the structure of the newsletter activity restore.
      *
@@ -51,11 +54,11 @@ class restore_newsletter_activity_structure_step extends restore_activity_struct
             );
             $paths[] = new restore_path_element(
                 'newsletter_bounce',
-                '/activity/newsletter/bounces/bounce'
+                '/activity/newsletter/issues/issue/bounces/bounce'
             );
             $paths[] = new restore_path_element(
                 'newsletter_delivery',
-                '/activity/newsletter/deliveries/delivery'
+                '/activity/newsletter/issues/issue/deliveries/delivery'
             );
         }
 
@@ -90,12 +93,18 @@ class restore_newsletter_activity_structure_step extends restore_activity_struct
 
         $data = (object) $data;
         $oldid = $data->id;
-        // TODO: MDL-0000 stylesheetid needs to be remapped on restore.
 
         $data->newsletterid = $this->get_new_parentid('newsletter');
         // The filter's field names end up in SQL: keep only valid conditions from the backup file.
         $data->userfilter = \mod_newsletter\userfilter::clean_json($data->userfilter ?? '');
+        // The stylesheet file gets a new id: it is looked up by name in after_execute().
+        $stylesheet = !empty($data->stylesheetid) && !empty($data->stylesheetname)
+            ? [$data->stylesheetpath ?? '/', $data->stylesheetname] : null;
+        $data->stylesheetid = 0; // The default stylesheet.
         $newitemid = $DB->insert_record('newsletter_issues', $data);
+        if ($stylesheet) {
+            $this->issuestylesheets[$newitemid] = $stylesheet;
+        }
         $this->set_mapping('newsletter_issue', $oldid, $newitemid, true); // Fourth parameter is restorefiles.
     }
 
@@ -113,8 +122,11 @@ class restore_newsletter_activity_structure_step extends restore_activity_struct
 
         $data->newsletterid = $this->get_new_parentid('newsletter');
         $data->userid = $this->get_mappingid('user', $data->userid);
-        $data->subscriberid = $this->get_mappingid('user', $data->userid);
-        $data->unsubscriberid = $this->get_mappingid('user', $data->userid);
+        if (!$data->userid) {
+            return;
+        }
+        $data->subscriberid = (int) $this->get_mappingid('user', $data->subscriberid ?? 0);
+        $data->unsubscriberid = (int) $this->get_mappingid('user', $data->unsubscriberid ?? 0);
 
         $newitemid = $DB->insert_record('newsletter_subscriptions', $data);
         $this->set_mapping('newsletter_subscription', $oldid, $newitemid, true);
@@ -173,5 +185,26 @@ class restore_newsletter_activity_structure_step extends restore_activity_struct
         // Add post related files, matching by itemname = 'newsletter_issue'.
         $this->add_related_files('mod_newsletter', 'stylesheets', 'newsletter');
         $this->add_related_files('mod_newsletter', 'attachments', 'newsletter_issue');
+        $this->add_related_files('mod_newsletter', 'issue', 'newsletter_issue');
+
+        // Point the issues at their restored stylesheet files.
+        if (!empty($this->issuestylesheets)) {
+            global $DB;
+            $fs = get_file_storage();
+            $newsletterid = $this->get_new_parentid('newsletter');
+            foreach ($this->issuestylesheets as $issueid => [$filepath, $filename]) {
+                $file = $fs->get_file(
+                    $this->task->get_contextid(),
+                    'mod_newsletter',
+                    'stylesheets',
+                    $newsletterid,
+                    $filepath,
+                    $filename
+                );
+                if ($file) {
+                    $DB->set_field('newsletter_issues', 'stylesheetid', $file->get_id(), ['id' => $issueid]);
+                }
+            }
+        }
     }
 }

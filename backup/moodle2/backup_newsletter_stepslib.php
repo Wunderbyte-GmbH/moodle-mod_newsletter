@@ -54,7 +54,8 @@ class backup_newsletter_activity_structure_step extends backup_activity_structur
         $issue = new backup_nested_element(
             'issue',
             ['id'],
-            ['title', 'htmlcontent', 'stylesheetid', 'publishon', 'delivered', 'toc', 'userfilter']
+            ['title', 'htmlcontent', 'stylesheetid', 'publishon', 'delivered', 'toc', 'userfilter', 'draft',
+                'stylesheetpath', 'stylesheetname']
         );
 
         $subscriptions = new backup_nested_element('subscriptions');
@@ -64,7 +65,7 @@ class backup_newsletter_activity_structure_step extends backup_activity_structur
             ['userid', 'health', 'timesubscribed', 'timestatuschanged', 'subscriberid',
             'unsubscriberid',
             'sentnewsletters',
-            'nounsublink']
+            'nounsublink', 'guestsignup']
         );
 
         $bounces = new backup_nested_element('bounces');
@@ -100,18 +101,17 @@ class backup_newsletter_activity_structure_step extends backup_activity_structur
 
         // All these source definitions only happen if we are including user info.
         if ($userinfo) {
-            $issue->set_source_sql('
-                SELECT *
-                  FROM {newsletter_issues}
-                 WHERE newsletterid = ?', [backup::VAR_PARENTID]);
+            // The stylesheet is referenced by file id, which changes on restore: back up its name too.
+            $issue->set_source_sql("
+                SELECT i.*, f.filepath AS stylesheetpath, f.filename AS stylesheetname
+                  FROM {newsletter_issues} i
+             LEFT JOIN {files} f ON f.id = i.stylesheetid
+                       AND f.component = 'mod_newsletter' AND f.filearea = 'stylesheets'
+                 WHERE i.newsletterid = ?", [backup::VAR_PARENTID]);
 
             // Need bounces ordered by id so parents are always before children on restore.
             $bounce->set_source_table('newsletter_bounces', [
                 'issueid' => backup::VAR_PARENTID], 'id ASC');
-            $delivery->set_source_table(
-                'newsletter_issues',
-                ['newsletterid' => backup::VAR_PARENTID]
-            );
             $delivery->set_source_table(
                 'newsletter_deliveries',
                 ['issueid' => backup::VAR_PARENTID,
@@ -135,6 +135,7 @@ class backup_newsletter_activity_structure_step extends backup_activity_structur
         $newsletter->annotate_files('mod_newsletter', 'intro', null); // This file area has no itemid.
         $newsletter->annotate_files('mod_newsletter', 'stylesheets', 'id');
         $issue->annotate_files('mod_newsletter', 'attachments', 'id');
+        $issue->annotate_files('mod_newsletter', 'issue', 'id');
 
         // Return the root element (newsletter), wrapped into standard activity structure.
         return $this->prepare_activity_structure($newsletter);

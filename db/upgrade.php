@@ -413,5 +413,30 @@ function xmldb_newsletter_upgrade($oldversion) {
         upgrade_mod_savepoint(true, 2026081900, 'newsletter');
     }
 
+    // Draft issues, released by users with mod/newsletter:publishissue.
+    if ($oldversion < 2026120500) {
+        $table = new xmldb_table('newsletter_issues');
+        $field = new xmldb_field('draft', XMLDB_TYPE_INTEGER, '1', null, XMLDB_NOTNULL, null, '0', 'userfilter');
+        if (!$dbman->field_exists($table, $field)) {
+            $dbman->add_field($table, $field);
+        }
+
+        // Publishing now really needs the capability, which non-editing teachers did not have by default.
+        // Grant it to them as new installs do, unless a site has set it for the role already.
+        $systemcontext = context_system::instance();
+        foreach (get_archetype_roles('teacher') as $role) {
+            $isset = $DB->record_exists('role_capabilities', [
+                'roleid' => $role->id,
+                'capability' => 'mod/newsletter:publishissue',
+                'contextid' => $systemcontext->id,
+            ]);
+            if (!$isset) {
+                assign_capability('mod/newsletter:publishissue', CAP_ALLOW, $role->id, $systemcontext->id);
+            }
+        }
+
+        upgrade_mod_savepoint(true, 2026120500, 'newsletter');
+    }
+
     return true;
 }

@@ -24,6 +24,7 @@
  */
 
 namespace mod_newsletter;
+
 use moodleform;
 use context_module;
 use context_system;
@@ -194,12 +195,21 @@ class issue_form extends moodleform {
         $mform->addElement('hidden', 'deliverystarted', 'no');
         $mform->setType('deliverystarted', PARAM_ALPHANUM);
 
-        $mform->addElement(
-            'date_time_selector',
-            'publishon',
-            get_string('publishon', 'mod_newsletter')
-        );
-        $mform->disabledIf('publishon', 'deliverystarted', 'eq', 'yes');
+        if ($data['newsletter']->can_publish()) {
+            $mform->addElement('advcheckbox', 'draft', get_string('issuedraft', 'mod_newsletter'));
+            $mform->addHelpButton('draft', 'issuedraft', 'mod_newsletter');
+            $mform->disabledIf('draft', 'deliverystarted', 'eq', 'yes');
+            $mform->addElement(
+                'date_time_selector',
+                'publishon',
+                get_string('publishon', 'mod_newsletter')
+            );
+            $mform->disabledIf('publishon', 'deliverystarted', 'eq', 'yes');
+            $mform->disabledIf('publishon', 'draft', 'checked');
+        } else {
+            // Without the right to publish, issues are saved as drafts for somebody else to release.
+            $mform->addElement('static', 'draftinfo', '', get_string('issuedraftinfo', 'mod_newsletter'));
+        }
         $this->add_action_buttons(false);
     }
 

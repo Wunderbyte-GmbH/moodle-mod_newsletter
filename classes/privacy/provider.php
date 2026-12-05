@@ -26,14 +26,18 @@ namespace mod_newsletter\privacy;
 
 use core_privacy\local\metadata\collection;
 use core_privacy\local\request\approved_contextlist;
+use core_privacy\local\request\approved_userlist;
 use core_privacy\local\request\contextlist;
 use core_privacy\local\request\helper;
 use core_privacy\local\request\transform;
+use core_privacy\local\request\userlist;
 use core_privacy\local\request\writer;
-use core_privacy\manager;
 
 /**
  * Privacy API implementation for the newsletter module.
+ *
+ * Personal data: the user's subscriptions, the deliveries of issues to them and the bounces of those
+ * mails, plus the user as the one who subscribed or unsubscribed somebody else.
  *
  * @package    mod_newsletter
  * @copyright  2018 onwards David Bogner <info@edulabs.org>
@@ -42,6 +46,9 @@ use core_privacy\manager;
 class provider implements
     // This plugin stores personal data.
     \core_privacy\local\metadata\provider,
+
+    // This plugin can tell which users have data in a context.
+    \core_privacy\local\request\core_userlist_provider,
 
     // This plugin is a core_user_data_provider.
     \core_privacy\local\request\plugin\provider {
@@ -64,6 +71,7 @@ class provider implements
                 'subscriberid' => 'privacy:metadata:newsletter_subscriptions:subscriberid',
                 'unsubscriberid' => 'privacy:metadata:newsletter_subscriptions:unsubscriberid',
                 'sentnewsletters' => 'privacy:metadata:newsletter_subscriptions:sentnewsletters',
+                'nounsublink' => 'privacy:metadata:newsletter_subscriptions:nounsublink',
                 'guestsignup' => 'privacy:metadata:newsletter_subscriptions:guestsignup',
             ],
             'privacy:metadata:newsletter_subscriptions'
@@ -87,11 +95,27 @@ class provider implements
                 'issueid' => 'privacy:metadata:newsletter_deliveries:issueid',
                 'newsletterid' => 'privacy:metadata:newsletter_deliveries:newsletterid',
                 'delivered' => 'privacy:metadata:newsletter_deliveries:delivered',
+                'deliverytime' => 'privacy:metadata:newsletter_deliveries:deliverytime',
             ],
             'privacy:metadata:newsletter_deliveries'
         );
 
         return $collection;
+    }
+
+    /**
+     * SQL selecting, per data source, the newsletter instance and the user the data belongs to.
+     *
+     * @return string[] each query has the columns newsletterid and userid
+     */
+    private static function user_data_sources(): array {
+        return [
+            'SELECT newsletterid, userid FROM {newsletter_subscriptions}',
+            'SELECT newsletterid, subscriberid AS userid FROM {newsletter_subscriptions} WHERE subscriberid > 0',
+            'SELECT newsletterid, unsubscriberid AS userid FROM {newsletter_subscriptions} WHERE unsubscriberid > 0',
+            'SELECT newsletterid, userid FROM {newsletter_deliveries}',
+            'SELECT i.newsletterid, b.userid FROM {newsletter_bounces} b JOIN {newsletter_issues} i ON i.id = b.issueid',
+        ];
     }
 
     /**
@@ -101,84 +125,125 @@ class provider implements
      * @return contextlist the list of contexts containing user info for the user.
      */
     public static function get_contexts_for_userid(int $userid): contextlist {
-
-        // Fetch all information relevant to the user.
-        $sql = "SELECT c.id
-            FROM {context} c
-            INNER JOIN {course_modules} cm ON cm.id = c.instanceid AND c.contextlevel = :contextlevel
-            INNER JOIN {modules} m ON m.id = cm.module AND m.name = :modname
-            INNER JOIN {newsletter} new ON new.id = cm.instance
-            INNER JOIN {newsletter_subscriptions} sub ON sub.newsletterid = new.id
-            WHERE sub.userid = :userid";
-        $params = [
-            'modname'       => 'newsletter',
-            'contextlevel'  => CONTEXT_MODULE,
-            'userid'        => $userid,
-        ];
         $contextlist = new contextlist();
-        $contextlist->add_from_sql($sql, $params);
+        foreach (self::user_data_sources() as $source) {
+            $sql = "SELECT c.id
+                      FROM {context} c
+                      JOIN {course_modules} cm ON cm.id = c.instanceid AND c.contextlevel = :contextlevel
+                      JOIN {modules} m ON m.id = cm.module AND m.name = :modname
+                      JOIN ($source) d ON d.newsletterid = cm.instance
+                     WHERE d.userid = :userid";
+            $contextlist->add_from_sql($sql, [
+                'modname' => 'newsletter', 'contextlevel' => CONTEXT_MODULE, 'userid' => $userid,
+            ]);
+        }
         return $contextlist;
     }
 
     /**
+     * Get the list of users who have data within a context.
+     *
+     * @param userlist $userlist the userlist containing the list of users who have data in this context.
+     */
+    public static function get_users_in_context(userlist $userlist) {
+        $context = $userlist->get_context();
+        if (!$context instanceof \context_module) {
+            return;
+        }
+        $cm = get_coursemodule_from_id('newsletter', $context->instanceid);
+        if (!$cm) {
+            return;
+        }
+        foreach (self::user_data_sources() as $source) {
+            $userlist->add_from_sql('userid', "SELECT d.userid FROM ($source) d WHERE d.newsletterid = :newsletterid", [
+                'newsletterid' => $cm->instance,
+            ]);
+        }
+    }
+
+    /**
      * Export personal data for the given approved_contextlist. User and context information is contained within the contextlist.
+     *
      * @param approved_contextlist $contextlist a list of contexts approved for export.
      */
     public static function export_user_data(approved_contextlist $contextlist) {
         global $DB;
 
-        if (!$contextlist->count()) {
-            return;
-        }
-
         $user = $contextlist->get_user();
+        foreach ($contextlist->get_contexts() as $context) {
+            if (!$context instanceof \context_module) {
+                continue;
+            }
+            $cm = get_coursemodule_from_id('newsletter', $context->instanceid);
+            if (!$cm) {
+                continue;
+            }
+            $data = [];
 
-        [$contextsql, $contextparams] = $DB->get_in_or_equal($contextlist->get_contextids(), SQL_PARAMS_NAMED);
-
-        $sql = "SELECT  cm.id AS cmid,
-                        news.name AS newslettername,
-                        cm.course AS courseid,
-                        sub.timesubscribed AS timesubscribed,
-                        issue.title AS issuename
-                  FROM {context} c
-            INNER JOIN {course_modules} cm ON cm.id = c.instanceid AND c.contextlevel = :contextlevel
-            INNER JOIN {modules} m ON m.id = cm.module AND m.name = :modname
-            INNER JOIN {newsletter} news ON news.id = cm.instance
-            INNER JOIN {newsletter_subscriptions} sub ON sub.newsletterid = news.id
-            INNER JOIN {newsletter_issues} issue ON news.id = issue.newsletterid
-                 WHERE c.id {$contextsql}
-                       AND sub.userid = :userid
-              ORDER BY cm.id";
-
-        $params = ['modname' => 'newsletter', 'contextlevel' => CONTEXT_MODULE, 'userid' => $user->id] + $contextparams;
-
-        // Reference to the instance seen in the last iteration of the loop. By comparing this with the current record, and
-        // because we know the results are ordered, we know when we've moved to the subscription for a new instance and therefore
-        // when we can export the complete data for the last instance. Used this idea from mod_choice, thank you.
-        $lastcmid = null;
-
-        $newslettersubs = $DB->get_recordset_sql($sql, $params);
-        foreach ($newslettersubs as $newslettersub) {
-            // If we've moved to a new instance, then write the last newsletterdata and reinit the newsletterdata array.
-            if ($lastcmid != $newslettersub->cmid) {
-                if (!empty($newsletterdata)) {
-                    $context = \context_module::instance($lastcmid);
-                    self::export_newsletter($newsletterdata, $context, $user);
-                }
-                $newsletterdata = [
-                    'issuename' => [],
-                    'timesubscribed' => \core_privacy\local\request\transform::datetime($newslettersub->timesubscribed),
+            $subscription = $DB->get_record('newsletter_subscriptions', [
+                'newsletterid' => $cm->instance, 'userid' => $user->id,
+            ]);
+            if ($subscription) {
+                $data['subscription'] = [
+                    'health' => $subscription->health,
+                    'timesubscribed' => transform::datetime($subscription->timesubscribed),
+                    'timestatuschanged' => transform::datetime($subscription->timestatuschanged),
+                    'sentnewsletters' => $subscription->sentnewsletters,
+                    'nounsublink' => transform::yesno($subscription->nounsublink),
+                    'guestsignup' => transform::yesno($subscription->guestsignup),
+                    'subscribedbyyou' => transform::yesno($subscription->subscriberid == $user->id),
+                    'unsubscribedbyyou' => transform::yesno($subscription->unsubscriberid == $user->id),
                 ];
             }
-            $newsletterdata['issuename'][] = $newslettersub->issuename;
-            $lastcmid = $newslettersub->cmid;
-        }
-        $newslettersubs->close();
 
-        // The data for the last activity won't have been written yet, so make sure to write it now!
-        if (!empty($newsletterdata)) {
-            $context = \context_module::instance($lastcmid);
-            self::export_newsletter($newsletterdata, $context, $user);
+            $deliveries = $DB->get_records_sql(
+                "SELECT d.id, i.title, d.delivered, d.deliverytime
+                   FROM {newsletter_deliveries} d
+              LEFT JOIN {newsletter_issues} i ON i.id = d.issueid
+                  WHERE d.newsletterid = :newsletterid AND d.userid = :userid
+               ORDER BY d.id",
+                ['newsletterid' => $cm->instance, 'userid' => $user->id]
+            );
+            foreach ($deliveries as $delivery) {
+                $data['deliveries'][] = [
+                    'issue' => format_string($delivery->title ?? ''),
+                    'delivered' => transform::yesno($delivery->delivered),
+                    'deliverytime' => $delivery->deliverytime ? transform::datetime($delivery->deliverytime) : '',
+                ];
+            }
+
+            $bounces = $DB->get_records_sql(
+                "SELECT b.id, i.title, b.statuscode, b.type, b.timecreated
+                   FROM {newsletter_bounces} b
+                   JOIN {newsletter_issues} i ON i.id = b.issueid
+                  WHERE i.newsletterid = :newsletterid AND b.userid = :userid
+               ORDER BY b.id",
+                ['newsletterid' => $cm->instance, 'userid' => $user->id]
+            );
+            foreach ($bounces as $bounce) {
+                $data['bounces'][] = [
+                    'issue' => format_string($bounce->title),
+                    'statuscode' => $bounce->statuscode,
+                    'type' => $bounce->type,
+                    'timecreated' => transform::datetime($bounce->timecreated),
+                ];
+            }
+
+            // Subscriptions of other users the user created or ended: only that it happened, not who.
+            $data['subscriptionsofotherssubscribedbyyou'] = $DB->count_records_select(
+                'newsletter_subscriptions',
+                'newsletterid = :newsletterid AND subscriberid = :userid AND userid <> :self',
+                ['newsletterid' => $cm->instance, 'userid' => $user->id, 'self' => $user->id]
+            );
+            $data['subscriptionsofothersunsubscribedbyyou'] = $DB->count_records_select(
+                'newsletter_subscriptions',
+                'newsletterid = :newsletterid AND unsubscriberid = :userid AND userid <> :self',
+                ['newsletterid' => $cm->instance, 'userid' => $user->id, 'self' => $user->id]
+            );
+
+            $contextdata = (object) array_merge((array) helper::get_context_data($context, $user), $data);
+            writer::with_context($context)->export_data([], $contextdata);
+            helper::export_context_files($context, $user);
         }
     }
 
@@ -192,14 +257,18 @@ class provider implements
         if (!$context instanceof \context_module) {
             return;
         }
-
-        if ($cm = get_coursemodule_from_id('newsletter', $context->instanceid)) {
-            $DB->delete_records('newsletter_subscriptions', ['newsletterid' => $cm->instance]);
-            $DB->delete_records('newsletter_deliveries', ['newsletterid' => $cm->instance]);
+        $cm = get_coursemodule_from_id('newsletter', $context->instanceid);
+        if (!$cm) {
+            return;
         }
+        $DB->delete_records('newsletter_subscriptions', ['newsletterid' => $cm->instance]);
+        $DB->delete_records('newsletter_deliveries', ['newsletterid' => $cm->instance]);
+        $DB->delete_records_select(
+            'newsletter_bounces',
+            'issueid IN (SELECT id FROM {newsletter_issues} WHERE newsletterid = :newsletterid)',
+            ['newsletterid' => $cm->instance]
+        );
     }
-
-
 
     /**
      * Delete all user data for the specified user, in the specified contexts.
@@ -207,39 +276,58 @@ class provider implements
      * @param approved_contextlist $contextlist a list of contexts approved for deletion.
      */
     public static function delete_data_for_user(approved_contextlist $contextlist) {
-        global $DB;
-
-        if (empty($contextlist->count())) {
-            return;
-        }
-
-        $userid = $contextlist->get_user()->id;
+        $userid = (int) $contextlist->get_user()->id;
         foreach ($contextlist->get_contexts() as $context) {
-            if (!$context instanceof \context_module) {
-                continue;
-            }
-            $instanceid = $DB->get_field('course_modules', 'instance', ['id' => $context->instanceid], MUST_EXIST);
-            $DB->delete_records('newsletter_subscriptions', ['newsletterid' => $instanceid, 'userid' => $userid]);
-            $DB->delete_records('newsletter_deliveries', ['newsletterid' => $instanceid, 'userid' => $userid]);
+            self::delete_users_data($context, [$userid]);
         }
     }
 
     /**
-     * Export the supplied personal data for a newsletter instance, along with any generic data or area files.
+     * Delete multiple users within a single context.
      *
-     * @param array $newsletterdata the personal data to export for the subscription.
-     * @param \context_module $context the context of the subscription.
-     * @param \stdClass $user the user record
+     * @param approved_userlist $userlist the approved context and user information to delete information for.
      */
-    protected static function export_newsletter(array $newsletterdata, \context_module $context, \stdClass $user) {
-        // Fetch the generic module data.
-        $contextdata = helper::get_context_data($context, $user);
+    public static function delete_data_for_users(approved_userlist $userlist) {
+        self::delete_users_data($userlist->get_context(), $userlist->get_userids());
+    }
 
-        // Merge with newsletterdata and write it.
-        $contextdata = (object)array_merge((array)$contextdata, $newsletterdata);
-        writer::with_context($context)->export_data([], $contextdata);
+    /**
+     * Delete the data of some users in one newsletter.
+     *
+     * Their own subscriptions, deliveries and bounces go; where they subscribed or unsubscribed
+     * somebody else, that subscription stays and only forgets who did it.
+     *
+     * @param \context $context the newsletter context
+     * @param int[] $userids the users
+     */
+    private static function delete_users_data(\context $context, array $userids): void {
+        global $DB;
 
-        // Write generic module intro files.
-        helper::export_context_files($context, $user);
+        if (empty($userids) || !$context instanceof \context_module) {
+            return;
+        }
+        $cm = get_coursemodule_from_id('newsletter', $context->instanceid);
+        if (!$cm) {
+            return;
+        }
+        [$usersql, $userparams] = $DB->get_in_or_equal($userids, SQL_PARAMS_NAMED);
+        $params = ['newsletterid' => $cm->instance] + $userparams;
+
+        $DB->delete_records_select('newsletter_subscriptions', "newsletterid = :newsletterid AND userid $usersql", $params);
+        $DB->delete_records_select('newsletter_deliveries', "newsletterid = :newsletterid AND userid $usersql", $params);
+        $DB->delete_records_select(
+            'newsletter_bounces',
+            "userid $usersql AND issueid IN (SELECT id FROM {newsletter_issues} WHERE newsletterid = :newsletterid)",
+            $params
+        );
+        foreach (['subscriberid', 'unsubscriberid'] as $actor) {
+            $DB->set_field_select(
+                'newsletter_subscriptions',
+                $actor,
+                0,
+                "newsletterid = :newsletterid AND $actor $usersql",
+                $params
+            );
+        }
     }
 }

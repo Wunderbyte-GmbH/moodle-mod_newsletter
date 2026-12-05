@@ -126,6 +126,8 @@ class newsletter_issue implements renderable {
     public $htmlcontent;
     /** @var int timestamp the issue is published on */
     public $publishon;
+    /** @var bool whether the issue is a draft waiting for its release */
+    public $draft;
     /** @var int number of subscriptions the issue goes out to */
     public $numsubscriptions;
     /** @var int number of copies already delivered */
@@ -144,6 +146,7 @@ class newsletter_issue implements renderable {
         $this->newsletterid = $issue->newsletterid;
         $this->title = $issue->title;
         $this->publishon = $issue->publishon;
+        $this->draft = !empty($issue->draft);
         $this->htmlcontent = $issue->htmlcontent;
         $this->numsubscriptions = isset($issue->numsubscriptions) ? $issue->numsubscriptions : 0;
         $this->numdelivered = isset($issue->numdelivered) ? $issue->numdelivered : 0;

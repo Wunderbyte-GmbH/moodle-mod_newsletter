@@ -14,7 +14,35 @@
         <license>MIT</license>
         <licenseversion></licenseversion>
     </library>
-        <library>
+    <library>
+        <location>lib/Handler.php</location>
+        <name>CwsMailBounceHandler</name>
+        <version>1.14.1</version>
+        <license>LGPL</license>
+        <licenseversion>3</licenseversion>
+    </library>
+    <library>
+        <location>lib/Models</location>
+        <name>CwsMailBounceHandler models</name>
+        <version>1.14.1</version>
+        <license>LGPL</license>
+        <licenseversion>3</licenseversion>
+    </library>
+    <library>
+        <location>lib/CwsDebug.php</location>
+        <name>CwsDebug</name>
+        <version>1</version>
+        <license>LGPL</license>
+        <licenseversion></licenseversion>
+    </library>
+    <library>
+        <location>lib/CwsDump.php</location>
+        <name>CwsDump</name>
+        <version>1</version>
+        <license>LGPL</license>
+        <licenseversion></licenseversion>
+    </library>
+    <library>
         <location>classes/bounce/bounceprocessor.php</location>
         <name>CwsMailBounceHandler</name>
         <version>1.5</version>

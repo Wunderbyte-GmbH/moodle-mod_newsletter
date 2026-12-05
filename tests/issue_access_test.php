@@ -172,6 +172,20 @@ final class issue_access_test extends \advanced_testcase {
     }
 
     /**
+     * Students cannot read drafts, even when their publishing date has passed.
+     *
+     * @return void
+     */
+    public function test_draft_issue(): void {
+        $issue = $this->create_issue(['draft' => 1, 'delivered' => 0]);
+        $this->setUser($this->student);
+
+        $this->assertTrue($this->pluginfile_refused($issue));
+        $this->expectException(\required_capability_exception::class);
+        $this->read($issue->id);
+    }
+
+    /**
      * Issues aimed at other users by the user filter are hidden, matching ones are shown.
      *
      * @return void
