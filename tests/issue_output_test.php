@@ -25,6 +25,7 @@
 
 namespace mod_newsletter;
 
+#[\PHPUnit\Framework\Attributes\CoversClass(\mod_newsletter\newsletter::class)]
 /**
  * Tests that teacher-authored issue html is cleaned before it is shown.
  *

@@ -27,6 +27,7 @@ namespace mod_newsletter;
 
 use mod_newsletter\subscription\mod_newsletter_subscriptions_admin_form;
 
+#[\PHPUnit\Framework\Attributes\CoversClass(\mod_newsletter\newsletter::class)]
 /**
  * Tests for the cohort (un)subscription submitted on the manage subscriptions page (issue #62).
  *

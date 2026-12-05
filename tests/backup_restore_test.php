@@ -29,6 +29,8 @@ use backup;
 use backup_controller;
 use restore_controller;
 
+#[\PHPUnit\Framework\Attributes\CoversClass(\restore_newsletter_activity_structure_step::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(\backup_newsletter_activity_structure_step::class)]
 /**
  * Tests that a backup restores issues, their files and the related user data with the right ids.
  *

@@ -46,10 +46,11 @@ class issue_form extends moodleform {
     /**
      * Returns the options array to use in filemanager for newsletter attachments
      *
-     * @param \stdClass $newsletter
+     * @param \context $context the newsletter context
+     * @param int $maxfile maximum number of files
      * @return array
      */
-    public static function attachment_options($newsletter, $context, $maxfile) {
+    public static function attachment_options($context, $maxfile) {
         global $COURSE, $CFG;
         $maxbytes = get_user_max_upload_file_size($context, $CFG->maxbytes, $COURSE->maxbytes);
         return ['subdirs' => 0, 'maxbytes' => $maxbytes, 'maxfiles' => $maxfile,
@@ -80,7 +81,6 @@ class issue_form extends moodleform {
      * Defines forms elements
      */
     public function definition() {
-        global $CFG;
         $mform = &$this->_form;
         $data = &$this->_customdata;
 
@@ -153,7 +153,7 @@ class issue_form extends moodleform {
             'attachments',
             get_string('attachments', 'mod_newsletter'),
             null,
-            self::attachment_options($newsletter, $context, 1)
+            self::attachment_options($context, 1)
         );
         $mform->addHelpButton('attachments', 'attachments', 'mod_newsletter');
 

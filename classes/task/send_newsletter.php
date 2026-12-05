@@ -161,8 +161,9 @@ class send_newsletter extends \core\task\scheduled_task {
                 "",
                 false
             );
-            $attachment = null;
-            $fname = null;
+            // Empty strings, not null: email_to_user() requires strings from Moodle 5.3 on.
+            $attachment = '';
+            $fname = '';
             if (!empty($files)) {
                 foreach ($files as $file) {
                     $attachment = $file->copy_content_to_temp();

@@ -53,6 +53,7 @@ $string['config_activation_timeout_desc'] = 'Wählen Sie hier, für wie viele Ta
 $string['config_activation_timeout_label'] = 'Ablaufzeitpunkt für Aktivierungslinks';
 $string['config_bounce_email'] = 'Die E-Mail-Adresse an die die Bounces geschickt werden sollen. Benutzen Sie diese E-Mailadresse ausschließlich zum Bounce Handling.';
 $string['config_bounce_enable'] = 'Bounce Processing für das Newslettermodul aktivieren';
+$string['config_bounce_noimap'] = 'Die Bounce-Verarbeitung benötigt die PHP-Erweiterung imap, die auf diesem Server nicht installiert ist. Ab PHP 8.4 ist sie nicht mehr Teil von PHP und muss separat installiert werden (PECL).';
 $string['config_bounceinfo'] = 'Bounce Handling  für Newslettermodul nur dann verwenden, wenn Moodle VERP Bounce Einstellungen wie auf der folgenden Seite beschrieben nicht aktiviert werden können:
 https://docs.moodle.org/dev/Email_processing
 Die Verwendung der VERP Moodle Methode ist nicht auf jedem System möglich und die Einrichtung kompliziert. Dies ist eine simplere Alternative, die aber nur für das Newslettermodul funktioniert. Nach Speichern der Einstellungen testen Sie diese unter {$a}';

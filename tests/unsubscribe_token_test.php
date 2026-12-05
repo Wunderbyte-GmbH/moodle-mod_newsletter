@@ -25,6 +25,7 @@
 
 namespace mod_newsletter;
 
+#[\PHPUnit\Framework\Attributes\CoversClass(\mod_newsletter\newsletter::class)]
 /**
  * Tests for newsletter::get_unsubscribe_token() and newsletter::is_valid_unsubscribe_token().
  *

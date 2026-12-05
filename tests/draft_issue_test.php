@@ -25,6 +25,8 @@
 
 namespace mod_newsletter;
 
+#[\PHPUnit\Framework\Attributes\CoversClass(\mod_newsletter\newsletter::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(\mod_newsletter\task\send_newsletter::class)]
 /**
  * Drafts are never sent; only users with mod/newsletter:publishissue release issues.
  *

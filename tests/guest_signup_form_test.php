@@ -25,6 +25,7 @@
 
 namespace mod_newsletter;
 
+#[\PHPUnit\Framework\Attributes\CoversClass(\mod_newsletter_guest_signup_form::class)]
 /**
  * Tests for mod_newsletter_guest_signup_form.
  *

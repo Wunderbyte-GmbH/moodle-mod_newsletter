@@ -25,6 +25,7 @@
 
 namespace mod_newsletter\task;
 
+#[\PHPUnit\Framework\Attributes\CoversClass(\mod_newsletter\task\delete_unconfirmed_subscribers::class)]
 /**
  * Tests for \mod_newsletter\task\delete_unconfirmed_subscribers.
  *

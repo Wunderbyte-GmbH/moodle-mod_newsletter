@@ -25,6 +25,7 @@
 
 namespace mod_newsletter;
 
+#[\PHPUnit\Framework\Attributes\CoversClass(\mod_newsletter_renderer::class)]
 /**
  * Tests for \mod_newsletter_renderer::render_newsletter_attachment_list().
  *

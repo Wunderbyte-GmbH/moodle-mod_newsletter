@@ -1,6 +1,10 @@
 {
     "require": {
         "tijsverkoyen/css-to-inline-styles": "^2.2"
+    },
+    "config": {
+        "platform": {
+            "php": "8.1.0"
+        }
     }
 }
-

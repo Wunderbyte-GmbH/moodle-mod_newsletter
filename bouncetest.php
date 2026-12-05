@@ -52,7 +52,9 @@ if ($bounceprocessor->openEmlFolder($CFG->dirroot . '/mod/newsletter/emls')) {
 }
 
 echo \html_writer::tag('h1', 'Testing settings for the bounce mailbox');
-if ($bounceprocessor->openImapRemote()) {
+if (!function_exists('imap_open')) {
+    echo $OUTPUT->notification(get_string('config_bounce_noimap', 'mod_newsletter'), 'error');
+} else if ($bounceprocessor->openImapRemote()) {
     $bounceprocessor->testrun();
 }
 

@@ -141,6 +141,8 @@ function newsletter_supports($feature) {
             return true;
         case FEATURE_BACKUP_MOODLE2:
             return true;
+        case FEATURE_MOD_PURPOSE:
+            return MOD_PURPOSE_COMMUNICATION;
         default:
             return null;
     }
@@ -184,7 +186,7 @@ function newsletter_reset_course_form_defaults($course) {
  * @param mod_newsletter_mod_form $mform
  * @return int The id of the newly inserted newsletter record
  */
-function newsletter_add_instance(stdClass $data, mod_newsletter_mod_form $mform = null) {
+function newsletter_add_instance(stdClass $data, ?mod_newsletter_mod_form $mform = null) {
     $newsletter = new mod_newsletter\newsletter(context_module::instance($data->coursemodule));
     return $newsletter->add_instance($data, $mform);
 }
@@ -200,7 +202,7 @@ function newsletter_add_instance(stdClass $data, mod_newsletter_mod_form $mform 
  * @param mod_newsletter_mod_form $mform
  * @return boolean Success/Fail
  */
-function newsletter_update_instance(stdClass $data, mod_newsletter_mod_form $mform = null) {
+function newsletter_update_instance(stdClass $data, ?mod_newsletter_mod_form $mform = null) {
     $context = context_module::instance($data->coursemodule);
     $newsletter = new mod_newsletter\newsletter($context, false);
     return $newsletter->update_instance($data, $mform);
@@ -282,87 +284,6 @@ function newsletter_reset_userdata($data) {
 }
 
 /**
- * Returns a small object with summary information about what a
- * user has done with a given particular instance of this module
- * Used for user activity reports.
- * $return->time = the time they did it
- * $return->info = a short text description
- *
- * @return stdClass|null
- */
-function newsletter_user_outline($course, $user, $mod, $newsletter) {
-    $return = new stdClass();
-    $return->time = 0;
-    $return->info = '';
-    return $return;
-}
-
-/**
- * Prints a detailed representation of what a user has done with
- * a given particular instance of this module, for user activity reports.
- *
- * @param stdClass $course the current course record
- * @param stdClass $user the record of the user we are generating report for
- * @param cm_info $mod course module info
- * @param stdClass $newsletter the module instance record
- * @return void, is supposed to echo directly
- */
-function newsletter_user_complete($course, $user, $mod, $newsletter) {
-}
-
-/**
- * Given a course and a time, this module should find recent activity
- * that has occurred in newsletter activities and print it out.
- * Return true if there was output, or false is there was none.
- *
- * @return boolean
- */
-function newsletter_print_recent_activity($course, $viewfullnames, $timestart) {
-    return false; // True if anything was printed, otherwise false.
-}
-
-/**
- * Prepares the recent activity data
- *
- * This callback function is supposed to populate the passed array with
- * custom activity records. These records are then rendered into HTML via
- * {@link newsletter_print_recent_mod_activity()}.
- *
- * @param array $activities sequentially indexed array of objects with the 'cmid' property
- * @param int $index the index in the $activities to use for the next record
- * @param int $timestart append activity since this time
- * @param int $courseid the id of the course we produce the report for
- * @param int $cmid course module id
- * @param int $userid check for a particular user's activity only, defaults to 0 (all users)
- * @param int $groupid check for a particular group's activity only, defaults to 0 (all groups)
- * @return void adds items into $activities and increases $index
- */
-function newsletter_get_recent_mod_activity(
-    &$activities,
-    &$index,
-    $timestart,
-    $courseid,
-    $cmid,
-    $userid = 0,
-    $groupid = 0
-) {
-}
-
-/**
- * Prints single activity item prepared by {@see newsletter_get_recent_mod_activity()}
- *
- * @return void
- */
-function newsletter_print_recent_mod_activity(
-    $activity,
-    $courseid,
-    $detail,
-    $modnames,
-    $viewfullnames
-) {
-}
-
-/**
  * Given the id of the newsletter, returns all recipients who have an
  * acceptable health status
  * Also applies the new user filter and only returns filtered recipients.
@@ -396,46 +317,6 @@ function newsletter_get_all_valid_recipients($newsletterid, $userfilter = null) 
     return $DB->get_records_sql($sql, $params);
 }
 
-/**
- * Returns all other caps used in the module
- *
- * For example: return ['moodle/site:accessallgroups'];
- *
- * @return array
- */
-function newsletter_get_extra_capabilities() {
-    return [];
-}
-
-/**
- * Find the base url from $_GET variables, for print_paging_bar.
- *
- * @return moodle_url the current url without the paging parameters
- */
-function newsletter_get_baseurl() {
-    $getcopy  = $_GET;
-
-    unset($getcopy['blogpage']);
-
-    if (!empty($getcopy)) {
-        $first = false;
-        $querystring = '';
-
-        foreach ($getcopy as $var => $val) {
-            if (!$first) {
-                $first = true;
-                $querystring .= "?$var=$val";
-            } else {
-                $querystring .= '&amp;' . $var . '=' . $val;
-                $hasparam = true;
-            }
-        }
-    } else {
-        $querystring = '?';
-    }
-
-    return strip_querystring(qualified_me()) . $querystring;
-}
 // File API.
 
 /**
@@ -755,7 +636,7 @@ function newsletter_extend_navigation(
  */
 function newsletter_extend_settings_navigation(
     settings_navigation $settingsnav,
-    navigation_node $newsletternode = null
+    ?navigation_node $newsletternode = null
 ) {
     global $PAGE;
 

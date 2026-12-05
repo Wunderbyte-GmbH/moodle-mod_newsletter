@@ -22,6 +22,7 @@
  * @copyright 2018 David Bogner
  * @license   http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
+
 namespace mod_newsletter\task;
 
 /**
@@ -52,6 +53,11 @@ class process_bounces extends \core\task\scheduled_task {
     public function execute() {
         $config = get_config('mod_newsletter');
         if ($config->enablebounce == 1) {
+            if (!function_exists('imap_open')) {
+                // PHP 8.4 and later no longer bundle the imap extension.
+                mtrace(get_string('config_bounce_noimap', 'mod_newsletter'));
+                return;
+            }
             $bounceprocessor = new \mod_newsletter\bounce\bounceprocessor($config);
             if ($bounceprocessor->openImapRemote()) {
                 $bounceprocessor->process_bounces();

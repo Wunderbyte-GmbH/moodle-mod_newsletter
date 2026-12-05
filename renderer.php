@@ -78,9 +78,8 @@ class mod_newsletter_renderer extends plugin_renderer_base {
         $page = optional_param('page', 0, PARAM_INT);
         $data = (array) $sectionlist->sections;
         $totalcount = count($data);
-        $baseurl = newsletter_get_baseurl();
         $perpage = 5;
-        $pagingbar = new paging_bar($totalcount, $page, $perpage, $baseurl, $pagevar = 'page');
+        $pagingbar = new paging_bar($totalcount, $page, $perpage, new moodle_url(qualified_me()), 'page');
         $paginbarhtml = $this->render($pagingbar);
 
         $start = $page * $perpage;
@@ -442,12 +441,6 @@ class mod_newsletter_renderer extends plugin_renderer_base {
             return $output;
         }
         $value = $progressbar->completed / ($progressbar->completed + $progressbar->tocomplete) * 100;
-        $invertedvalue = 100 - $value;
-        if ($progressbar->tocomplete > 0) {
-            $remaining = $progressbar->tocomplete;
-        } else {
-            $remaining = '';
-        }
         if ($progressbar->completed > 0) {
             $completed = $progressbar->completed;
         } else {
@@ -638,26 +631,6 @@ class mod_newsletter_renderer extends plugin_renderer_base {
         $min = intval(($time % $secsinhour) / $secsinmin);
         $sec = intval($time % $secsinmin);
         return [$days, $hrs, $min, $sec];
-    }
-
-    /**
-     * Count the bounces recorded for a user on a newsletter.
-     *
-     * @param int $newsletterid the newsletter instance id
-     * @param int $userid the user to count bounces for
-     * @return int
-     */
-    private function newsletter_count_bounces($newsletterid, $userid) {
-        global $DB;
-
-        $sql = "SELECT count(*)
-		        FROM {newsletter_bounces} nb
-				INNER JOIN {newsletter_issues} ni on ni.id = nb.issueid
-		        WHERE ni.newsletterid = :newsletterid
-		        AND nb.userid = :userid";
-        $params = ['newsletterid' => $newsletterid, 'userid' => $userid];
-        $bounces = $DB->count_records_sql($sql, $params);
-        return $bounces;
     }
 
     /**

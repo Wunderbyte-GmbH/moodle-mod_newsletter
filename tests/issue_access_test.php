@@ -25,6 +25,8 @@
 
 namespace mod_newsletter;
 
+#[\PHPUnit\Framework\Attributes\CoversClass(\mod_newsletter\newsletter::class)]
+#[\PHPUnit\Framework\Attributes\CoversFunction('newsletter_pluginfile')]
 /**
  * Tests for the read page, newsletter_pluginfile() and the guest signup.
  *
@@ -124,6 +126,11 @@ final class issue_access_test extends \advanced_testcase {
         ], 'attachment content');
 
         [$course, $cm] = get_course_and_cm_from_cmid($this->module->cmid, 'newsletter');
+        // Sending starts with header(), which fails under PHPUnit. Stop at that first warning on every
+        // PHPUnit version (newer ones only report it and carry on sending).
+        set_error_handler(function (int $errno, string $errstr): bool {
+            throw new \RuntimeException($errstr);
+        }, E_WARNING);
         ob_start();
         try {
             $result = newsletter_pluginfile(
@@ -135,12 +142,13 @@ final class issue_access_test extends \advanced_testcase {
                 false,
                 ['dontdie' => true]
             );
-        } catch (\Throwable $e) {
-            // Sending starts with header(), which fails under PHPUnit: the file was on its way out.
+        } catch (\RuntimeException $e) {
+            // The file was on its way out.
             $this->assertStringContainsString('headers already sent', $e->getMessage());
             $result = null;
         } finally {
             ob_end_clean();
+            restore_error_handler();
         }
         return $result === false;
     }
@@ -227,6 +235,8 @@ final class issue_access_test extends \advanced_testcase {
         global $DB;
 
         set_config('registerauth', 'email');
+        // Moodle 5.0 and later force login on new sites, which would refuse the page before the check under test.
+        set_config('forcelogin', 0);
         $this->setUser(null);
         $this->set_page();
         \mod_newsletter_guest_signup_form::mock_submit([

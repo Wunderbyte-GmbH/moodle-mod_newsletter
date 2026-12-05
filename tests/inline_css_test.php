@@ -25,6 +25,7 @@
 
 namespace mod_newsletter;
 
+#[\PHPUnit\Framework\Attributes\CoversClass(\mod_newsletter\newsletter::class)]
 /**
  * Tests for \mod_newsletter\newsletter::inline_css().
  *

@@ -27,6 +27,7 @@ namespace mod_newsletter;
 
 use mod_newsletter\bounce\bounceprocessor;
 
+#[\PHPUnit\Framework\Attributes\CoversClass(\mod_newsletter\bounce\bounceprocessor::class)]
 /**
  * Tests that only bounces of mails this site sent are recorded.
  *

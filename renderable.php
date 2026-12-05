@@ -341,10 +341,10 @@ class newsletter_navigation_bar implements renderable {
      */
     public function __construct(
         stdClass $currentissue,
-        stdClass $firstissue = null,
-        stdClass $previousissue = null,
-        stdClass $nextissue = null,
-        stdClass $lastissue = null
+        ?stdClass $firstissue = null,
+        ?stdClass $previousissue = null,
+        ?stdClass $nextissue = null,
+        ?stdClass $lastissue = null
     ) {
         $this->currentissue = $currentissue;
         $this->firstissue = $firstissue;

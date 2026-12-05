@@ -15,7 +15,7 @@
 // along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
 
 /**
- * Defines message providers (types of messages being sent)
+ * Behat steps for mod_newsletter.
  *
  * @package mod_newsletter
  * @copyright 2023 Wunderbyte GmbH <info@wunderbyte.at>
@@ -23,33 +23,10 @@
  * @license http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-use mod_newsletter\newsletter;
-
 /**
- * To create booking specific behat scearios.
+ * Newsletter specific behat steps.
  */
 class behat_newsletter extends behat_base {
-    /**
-     * Create booking option in booking instance
-     * @Given /^I create newsletter instance "(?P<optionname_string>(?:[^"]|\\")*)" in "(?P<instancename_string>(?:[^"]|\\")*)"$/
-     * @param string $optionname
-     * @param string $instancename
-     * @return void
-     */
-    public function i_create_newsletter_instance($optionname, $instancename) {
-
-        $cm = $this->get_cm_by_booking_name($instancename);
-
-        $record = new stdClass();
-        $record->text = $optionname;
-        $record->courseid = $cm->course;
-        $record->description = 'Test description';
-
-        $datagenerator = \testing_util::get_data_generator();
-        /** @var mod_booking_generator $plugingenerator */
-        $plugingenerator = $datagenerator->get_plugin_generator('mod_newsletter');
-    }
-
     /**
      * Follow a certain link
      * @Given /^newsletter I open the link "(?P<linkurl_string>(?:[^"]|\\")*)"$/

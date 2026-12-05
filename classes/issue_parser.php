@@ -23,6 +23,7 @@
  * @license http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  *
  */
+
 namespace mod_newsletter;
 
 /**
@@ -261,16 +262,6 @@ class issue_parser {
     }
 
     /**
-     * Whether a registered tag exists
-     *
-     * @param string $tag tag to check.
-     * @return bool Whether the given shortcode exists.
-     */
-    private function tag_exists($tag) {
-        return array_key_exists($tag, $this->tags);
-    }
-
-    /**
      * Search content for tags and filter tags through their hooks.
      * If there are no tag tags defined, then the content will be returned without any
      * filtering.
@@ -348,11 +339,11 @@ class issue_parser {
     }
 
     /**
+     * Url of the issue on the read page.
      *
-     * @param array $m regular expression match array
      * @return \moodle_url issueurl
      */
-    public static function replace_issueurl($m) {
+    public static function replace_issueurl() {
         $url = new \moodle_url(
             '/mod/newsletter/view.php',
             [NEWSLETTER_PARAM_ID => self::$contextid,
@@ -365,10 +356,9 @@ class issue_parser {
     /**
      * return issuelink only if sent as email. Return empty string when viewing online
      *
-     * @param array $m regular expression match array
      * @return \moodle_url issuelink
      */
-    public static function replace_issuelink($m) {
+    public static function replace_issuelink() {
         $url = new \moodle_url(
             '/mod/newsletter/view.php',
             [NEWSLETTER_PARAM_ID => self::$contextid,

@@ -377,7 +377,7 @@ class newsletter implements renderable {
             case NEWSLETTER_ACTION_SUBSCRIBE:
                 require_capability('mod/newsletter:manageownsubscription', $this->context);
                 if ($this->get_subscription_status($this->get_subid()) == NEWSLETTER_SUBSCRIBER_STATUS_UNSUBSCRIBED) {
-                    $output = $this->display_resubscribe_form($params);
+                    $output = $this->display_resubscribe_form();
                 } else if (!self::has_valid_sesskey()) {
                     // Links from e-mails carry no sesskey: ask before changing anything.
                     $output = $this->view_confirm_own_subscription_page(NEWSLETTER_ACTION_SUBSCRIBE);
@@ -417,7 +417,7 @@ class newsletter implements renderable {
      * @return string html rendered guest subscription
      */
     private function display_guest_subscribe_form(array $params): string {
-        global $CFG, $PAGE;
+        global $CFG;
         if (empty($CFG->registerauth)) {
             throw new moodle_exception('notlocalisederrormessage', 'error', '', 'Sorry, you may not use this page.');
         }
@@ -479,11 +479,9 @@ class newsletter implements renderable {
     /**
      * display a resubscription form for users who are unsubscribed and want to subscribe again.
      *
-     * @param array $params url params passed as get variables
      * @return string html rendered resubscription
      */
-    private function display_resubscribe_form(array $params): string {
-        global $PAGE;
+    private function display_resubscribe_form(): string {
         $output = '';
         $renderer = $this->get_renderer();
 
@@ -564,14 +562,6 @@ class newsletter implements renderable {
                 false,
                 $this->get_course_module()->id
             )
-        );
-        $str = file_rewrite_pluginfile_urls(
-            $this->get_instance()->intro,
-            'pluginfile.php',
-            $this->get_context()->id,
-            'mod_newsletter',
-            'intro',
-            $this->get_course_module()->id
         );
         $output .= $renderer->render(
             new \newsletter_main_toolbar(
@@ -840,7 +830,6 @@ class newsletter implements renderable {
 
         $context = $this->get_context();
         $issue = $this->get_issue($params[NEWSLETTER_PARAM_ISSUE]);
-        $newsletterconfig = $this->get_config();
         if (is_null($issue)) {
             $issue = new stdClass();
             $issue->htmlcontent = '';
@@ -853,9 +842,9 @@ class newsletter implements renderable {
             $issue->draft = $this->can_publish() ? 0 : 1;
         }
         // Publishon can not be altered, if delivery has already started or been completed.
-        $deliverystartedorcompleted = 'yes';
+        $deliverystarted = 'yes';
         if ($issue->delivered == NEWSLETTER_DELIVERY_STATUS_UNKNOWN || $issue->delivered == NEWSLETTER_DELIVERY_STATUS_FAILED) {
-            $deliverystartedorcompleted = 'no';
+            $deliverystarted = 'no';
         }
 
         $issue->messageformat = editors_get_preferred_format();
@@ -943,7 +932,7 @@ class newsletter implements renderable {
             'mod_newsletter',
             NEWSLETTER_FILE_AREA_ATTACHMENT,
             empty($issue->id) ? null : $issue->id,
-            issue_form::attachment_options($newsletterconfig, $this->get_context(), 10)
+            issue_form::attachment_options($this->get_context(), 10)
         );
 
         $issueid = empty($issue->id) ? null : $issue->id;
@@ -964,7 +953,7 @@ class newsletter implements renderable {
                 'text' => $currenttext,
                 'format' => empty($issue->messageformat) ? editors_get_preferred_format() : $issue->messageformat,
                 'itemid' => $draftideditor,
-            ], 'deliverystarted' => $deliverystartedorcompleted,
+            ], 'deliverystarted' => $deliverystarted,
             'toc' => $issue->toc, 'publishon' => $issue->publishon,
             'stylesheetid' => $issue->stylesheetid, 'draft' => $issue->draft ?? 0,
         ];
@@ -1390,9 +1379,10 @@ class newsletter implements renderable {
         $sectionlist = new \newsletter_section_list($heading);
         $currentissuelist = new \newsletter_issue_summary_list();
         foreach ($issues as $issue) {
-            if ($issue->publishon >= $from && $issue->publishon < $to) { // If issue in timeslot.
-                if ($editissue || self::is_issue_published($issue)) { // Do not display issues that.
-                    // Are not yet published.
+            // If issue in timeslot.
+            if ($issue->publishon >= $from && $issue->publishon < $to) {
+                // Unpublished issues and drafts are only listed for their editors.
+                if ($editissue || self::is_issue_published($issue)) {
                     $currentissuelist->add_issue_summary(
                         new \newsletter_issue_summary($issue, $editissue, $deleteissue, $duplicateissue)
                     );
@@ -1429,8 +1419,8 @@ class newsletter implements renderable {
                     );
                 }
                 $currentissuelist = new \newsletter_issue_summary_list();
-                if ($editissue || self::is_issue_published($issue)) { // Do not display issues that
-                    // are not yet published.
+                // Unpublished issues and drafts are only listed for their editors.
+                if ($editissue || self::is_issue_published($issue)) {
                     $currentissuelist->add_issue_summary(
                         new \newsletter_issue_summary($issue, $editissue, $deleteissue, $duplicateissue)
                     );
@@ -1583,12 +1573,12 @@ class newsletter implements renderable {
 
         $context = $this->get_context();
         $oldissue = $this->get_issue($data->issue);
-        $deliverystartedorcompleted = true;
+        $deliverystarted = true;
         if (
             $oldissue->delivered == NEWSLETTER_DELIVERY_STATUS_UNKNOWN
             || $oldissue->delivered == NEWSLETTER_DELIVERY_STATUS_FAILED
         ) {
-            $deliverystartedorcompleted = false;
+            $deliverystarted = false;
         }
 
         $issue = new stdClass();
@@ -1606,7 +1596,7 @@ class newsletter implements renderable {
         );
 
         // Publishing date and release must not be altered after the newsletter was sent.
-        if (!$deliverystartedorcompleted) {
+        if (!$deliverystarted) {
             if ($this->can_publish()) {
                 $issue->publishon = $data->publishon;
                 $issue->draft = empty($data->draft) ? 0 : 1;
@@ -1689,9 +1679,9 @@ class newsletter implements renderable {
      * enrolled users who are members of the cohort will be subscribed
      *
      * @param number $cohortid
-     * @param boolean $resubscribeunsubscribed
+     * @param boolean $resubscribe
      */
-    public function subscribe_cohort($cohortid, $resubscribeunsubscribed = false) {
+    public function subscribe_cohort($cohortid, $resubscribe = false) {
         global $DB;
         $instanceid = $this->get_instance()->id;
         [$enrolledsql, $enrolledparams] = get_enrolled_sql($this->get_context());
@@ -1707,7 +1697,7 @@ class newsletter implements renderable {
                 $userid,
                 true,
                 NEWSLETTER_SUBSCRIBER_STATUS_OK,
-                $resubscribeunsubscribed
+                $resubscribe
             );
         }
     }
@@ -2160,7 +2150,7 @@ class newsletter implements renderable {
      * @param number $userid
      * @param boolean $bulk set to true if multiple users are subscribed
      * @param string $status
-     * @param boolean $resubscribeunsubscribed true to resubscribe unsubscribed users
+     * @param boolean $resubscribe true to resubscribe unsubscribed users
      * @param integer $instanceid only needed when newsletter instance is created
      * @return boolean|number <boolean, number> subscriptionid for new subscription false when user is subscribed
      *  and status remains unchanged true when changed from unsubscribed to NEWSLETTER_SUBSCRIBER_STATUS_OK
@@ -2169,7 +2159,7 @@ class newsletter implements renderable {
         $userid = 0,
         $bulk = false,
         $status = NEWSLETTER_SUBSCRIBER_STATUS_OK,
-        $resubscribeunsubscribed = false,
+        $resubscribe = false,
         $instanceid = 0
     ) {
         global $DB, $USER;
@@ -2187,7 +2177,7 @@ class newsletter implements renderable {
                 ["userid" => $userid, "newsletterid" => $instanceid]
             )
         ) {
-            if ($sub->health == NEWSLETTER_SUBSCRIBER_STATUS_UNSUBSCRIBED && $resubscribeunsubscribed) {
+            if ($sub->health == NEWSLETTER_SUBSCRIBER_STATUS_UNSUBSCRIBED && $resubscribe) {
                 $sub->health = NEWSLETTER_SUBSCRIBER_STATUS_OK;
                 $sub->timestatuschanged = $now;
                 $sub->subscriberid = $USER->id;
@@ -2457,7 +2447,12 @@ class newsletter implements renderable {
         $usernew->timecreated = time();
         $usernew->password = hash_internal_user_password($usernew->password);
         $usernew->courseid = $this->get_course()->id;
-        $usernew->id = user_create_user($usernew, false, false);
+        if (method_exists(\core\user::class, 'create_user')) {
+            // Moodle 5.3 and later.
+            $usernew->id = \core\user::create_user($usernew, false, false);
+        } else {
+            $usernew->id = user_create_user($usernew, false, false);
+        }
         $user = $DB->get_record('user', ['id' => $usernew->id]);
         user_created::create_from_userid($user->id)->trigger();
 
@@ -2568,7 +2563,7 @@ class newsletter implements renderable {
      * @param \mod_newsletter_mod_form $mform
      * @return int The id of the newly inserted newsletter record
      */
-    public function add_instance(stdClass $newsletter, \mod_newsletter_mod_form $mform = null) {
+    public function add_instance(stdClass $newsletter, ?\mod_newsletter_mod_form $mform = null) {
         global $DB;
         $now = time();
         $newsletter->timecreated = $now;

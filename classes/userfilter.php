@@ -116,15 +116,15 @@ class userfilter {
 
         global $DB;
 
-        $userprofilefieldsarray = [];
+        $profilefields = [];
 
         // Choose the user profile field which is used to store each user's price category.
-        $customuserprofilefields = $DB->get_records('user_info_field', null, '', 'id, name, shortname');
+        $customfields = $DB->get_records('user_info_field', null, '', 'id, name, shortname');
 
-        if (!empty($customuserprofilefields)) {
+        if (!empty($customfields)) {
             // Create an array of key => value pairs for the dropdown.
-            foreach ($customuserprofilefields as $cpf) {
-                $userprofilefieldsarray['cpf_' . $cpf->shortname] = $cpf->name;
+            foreach ($customfields as $cpf) {
+                $profilefields['cpf_' . $cpf->shortname] = $cpf->name;
             }
         }
 
@@ -133,14 +133,14 @@ class userfilter {
         // Standard user fields, without the excluded ones.
         foreach (self::get_allowed_user_fields() as $key) {
             if ($stringmanager->string_exists($key, 'core')) {
-                $userprofilefieldsarray[$key] = get_string($key);
+                $profilefields[$key] = get_string($key);
             } else {
-                $userprofilefieldsarray[$key] = $key;
+                $profilefields[$key] = $key;
             }
         }
-        asort($userprofilefieldsarray);
+        asort($profilefields);
         $nofilter = get_string('nofilter', 'mod_newsletter');
-        array_unshift($userprofilefieldsarray, $nofilter);
+        array_unshift($profilefields, $nofilter);
 
         $operators = [
             '=' => get_string('equals', 'mod_newsletter'),
@@ -165,7 +165,7 @@ class userfilter {
             'select',
             'userprofilefield1_field',
             get_string('userprofilefield_field', 'mod_newsletter'),
-            $userprofilefieldsarray
+            $profilefields
         );
         $mform->setDefault('userprofilefield1_field', "0");
 
@@ -197,7 +197,7 @@ class userfilter {
             'select',
             'userprofilefield2_field',
             get_string('userprofilefield_field', 'mod_newsletter'),
-            $userprofilefieldsarray
+            $profilefields
         );
         $mform->hideIf('userprofilefield2_field', 'userprofilefield2_addcondition', 'eq', 0);
         $mform->hideIf('userprofilefield2_field', 'userprofilefield1_field', 'eq', 0);
@@ -508,9 +508,9 @@ class userfilter {
      */
     public static function user_can_see_this_issue(stdClass $issue) {
 
-        global $USER, $PAGE;
+        global $USER;
 
-        [$course, $cm] = get_course_and_cm_from_instance($issue->newsletterid, 'newsletter');
+        [, $cm] = get_course_and_cm_from_instance($issue->newsletterid, 'newsletter');
         $context = context_module::instance($cm->id);
         // A user having these rights, can always see the issue.
         if (has_capability('mod/newsletter:editissue', $context)) {
@@ -526,13 +526,11 @@ class userfilter {
         if (!empty($userfilters)) {
             profile_load_custom_fields($user);
 
-            $counter = 1;
             foreach ($userfilters as $userfilter) {
                 if (!empty($userfilter->pf)) {
                     $uservalue = $user->{$userfilter->pf} ?? null;
 
                     $prelimanaryresult = self::check_user_values(
-                        $userfilter->pf,
                         $userfilter->value,
                         $uservalue,
                         $userfilter->operator
@@ -541,7 +539,6 @@ class userfilter {
                     $uservalue = $user->profile[$userfilter->cpf] ?? null;
 
                     $prelimanaryresult = self::check_user_values(
-                        $userfilter->cpf,
                         $userfilter->value,
                         $uservalue,
                         $userfilter->operator
@@ -573,15 +570,14 @@ class userfilter {
     }
 
     /**
-     * Undocumented function
+     * Whether a user's field value meets a filter condition.
      *
-     * @param string $fieldname
-     * @param string $fieldvalue
-     * @param ?stdClass $uservalue
-     * @param string $operator
+     * @param string $fieldvalue value of the condition
+     * @param mixed $uservalue the user's value, null if the user has none
+     * @param string $operator operator of the condition
      * @return bool
      */
-    private static function check_user_values(string $fieldname, string $fieldvalue, $uservalue, string $operator) {
+    private static function check_user_values(string $fieldvalue, $uservalue, string $operator) {
 
         $result = false;
 

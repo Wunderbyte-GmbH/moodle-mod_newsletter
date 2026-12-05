@@ -15,6 +15,7 @@
 // along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
 
 namespace mod_newsletter;
+
 use editor_tiny\editor;
 
 /**
@@ -33,7 +34,7 @@ class newsletter_editor extends editor {
      * @param array $fpoptions
      * @param null $issue
      */
-    public function use_editor($elementid, array $options = null, $fpoptions = null, $issue = null, array $files = []) {
+    public function use_editor($elementid, ?array $options = null, $fpoptions = null, $issue = null, array $files = []) {
         global $PAGE, $CFG;
         // Ensure that the default configuration is set.
         self::reset_default_configuration();
@@ -125,8 +126,8 @@ class newsletter_editor extends editor {
             M.util.js_pending('editor_tiny/editor');
             require(['editor_tiny/editor'], (Tiny) => {
                 Tiny.setupForElementId({
-                    elementId: "${elementid}",
-                    options: ${configoptions},
+                    elementId: "{$elementid}",
+                    options: {$configoptions},
                 });
                 M.util.js_complete('editor_tiny/editor');
             });

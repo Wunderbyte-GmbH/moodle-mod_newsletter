@@ -23,7 +23,9 @@
  */
 
 namespace mod_newsletter\subscription;
+
 use user_selector_base;
+
 defined('MOODLE_INTERNAL') || die();
 
 // This file is included from inside a method, where $CFG is not in scope otherwise.
@@ -99,7 +101,8 @@ class mod_newsletter_potential_subscribers extends user_selector_base {
 						LEFT JOIN {newsletter_subscriptions} ns ON (ns.userid = u.id AND ns.newsletterid = :newsletterid)
 						WHERE $wherecondition
 						AND ns.id IS NULL";
-        } else { // Only enrolled users selectable.
+        } else {
+            // Only enrolled users selectable.
             $eparams = [];
             $eparams['courseid'] = $this->courseid;
             $eparams['now1'] = $eparams['now2'] = strtotime("now");
@@ -124,9 +127,9 @@ class mod_newsletter_potential_subscribers extends user_selector_base {
 
         // Check to see if there are too many to show sensibly.
         if (!$this->is_validating()) {
-            $potentialmemberscount = $DB->count_records_sql($countfields . $sql, $params);
-            if ($potentialmemberscount > $this->maxusersperpage) {
-                return $this->too_many_results($search, $potentialmemberscount);
+            $potentialcount = $DB->count_records_sql($countfields . $sql, $params);
+            if ($potentialcount > $this->maxusersperpage) {
+                return $this->too_many_results($search, $potentialcount);
             }
         }
 
@@ -201,9 +204,9 @@ class mod_newsletter_existing_subscribers extends user_selector_base {
         $order = ' ORDER BY ' . $sort;
 
         if (!$this->is_validating()) {
-            $potentialmemberscount = $DB->count_records_sql($countfields . $sql, $params);
-            if ($potentialmemberscount > $this->maxusersperpage) {
-                return $this->too_many_results($search, $potentialmemberscount);
+            $potentialcount = $DB->count_records_sql($countfields . $sql, $params);
+            if ($potentialcount > $this->maxusersperpage) {
+                return $this->too_many_results($search, $potentialcount);
             }
         }
 

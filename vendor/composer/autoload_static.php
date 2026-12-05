@@ -4,25 +4,25 @@
 
 namespace Composer\Autoload;
 
-class ComposerStaticInit3e46b8f067463f398bfec1d51d0f30d3
+class ComposerStaticInit68fefbdc1ab6a9839e57010cb5127e93
 {
     public static $prefixLengthsPsr4 = array (
-        'T' => 
+        'T' =>
         array (
             'TijsVerkoyen\\CssToInlineStyles\\' => 31,
         ),
-        'S' => 
+        'S' =>
         array (
             'Symfony\\Component\\CssSelector\\' => 30,
         ),
     );
 
     public static $prefixDirsPsr4 = array (
-        'TijsVerkoyen\\CssToInlineStyles\\' => 
+        'TijsVerkoyen\\CssToInlineStyles\\' =>
         array (
             0 => __DIR__ . '/..' . '/tijsverkoyen/css-to-inline-styles/src',
         ),
-        'Symfony\\Component\\CssSelector\\' => 
+        'Symfony\\Component\\CssSelector\\' =>
         array (
             0 => __DIR__ . '/..' . '/symfony/css-selector',
         ),
@@ -35,9 +35,9 @@ class ComposerStaticInit3e46b8f067463f398bfec1d51d0f30d3
     public static function getInitializer(ClassLoader $loader)
     {
         return \Closure::bind(function () use ($loader) {
-            $loader->prefixLengthsPsr4 = ComposerStaticInit3e46b8f067463f398bfec1d51d0f30d3::$prefixLengthsPsr4;
-            $loader->prefixDirsPsr4 = ComposerStaticInit3e46b8f067463f398bfec1d51d0f30d3::$prefixDirsPsr4;
-            $loader->classMap = ComposerStaticInit3e46b8f067463f398bfec1d51d0f30d3::$classMap;
+            $loader->prefixLengthsPsr4 = ComposerStaticInit68fefbdc1ab6a9839e57010cb5127e93::$prefixLengthsPsr4;
+            $loader->prefixDirsPsr4 = ComposerStaticInit68fefbdc1ab6a9839e57010cb5127e93::$prefixDirsPsr4;
+            $loader->classMap = ComposerStaticInit68fefbdc1ab6a9839e57010cb5127e93::$classMap;
 
         }, null, ClassLoader::class);
     }

@@ -30,6 +30,7 @@ use core_privacy\local\request\approved_userlist;
 use core_privacy\local\request\userlist;
 use core_privacy\local\request\writer;
 
+#[\PHPUnit\Framework\Attributes\CoversClass(\mod_newsletter\privacy\provider::class)]
 /**
  * Tests for \mod_newsletter\privacy\provider.
  *

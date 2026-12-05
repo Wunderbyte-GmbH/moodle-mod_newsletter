@@ -25,6 +25,7 @@
 
 namespace mod_newsletter;
 
+#[\PHPUnit\Framework\Attributes\CoversClass(\mod_newsletter\userfilter::class)]
 /**
  * Tests that stored filters are validated before they reach SQL, and are applied consistently.
  *
