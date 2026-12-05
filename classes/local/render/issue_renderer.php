@@ -28,8 +28,8 @@ use stdClass;
  * Renders section issues as email-safe html documents with a plain text version.
  *
  * The same renderer serves the preview, the read page and the mails. Every section is rendered
- * once per renderer; per recipient only the visible sections are put together, the unsubscribe
- * link added and the placeholders replaced.
+ * once per renderer and language; per recipient only the visible sections are put together, in
+ * the recipient's language, the unsubscribe link added and the placeholders replaced.
  *
  * @package   mod_newsletter
  * @copyright 2026 Wunderbyte GmbH <info@wunderbyte.at>
@@ -39,8 +39,8 @@ class issue_renderer {
     /** @var render_context the newsletter, issue and style. */
     private $context;
 
-    /** @var stdClass[]|null the rendered sections in order: section, html, text, content; null before rendering. */
-    private $rendered = null;
+    /** @var array[] by language: the rendered sections in order (section, html, text, content). */
+    private $rendered = [];
 
     /** @var array[] by section id: user id => whether the user is in the section's audience. */
     private $audiences = [];
@@ -74,6 +74,41 @@ class issue_renderer {
      * @return rendered_issue|null null when the recipient would get no content section
      */
     public function render(?stdClass $recipient = null, bool $unsublink = true, bool $requirecontent = true): ?rendered_issue {
+        $lang = $recipient ? self::get_language($recipient) : null;
+        if ($lang === null) {
+            return $this->render_in_current_language($recipient, $unsublink, $requirecontent);
+        }
+        $previous = force_current_language($lang);
+        try {
+            return $this->render_in_current_language($recipient, $unsublink, $requirecontent);
+        } finally {
+            force_current_language($previous);
+        }
+    }
+
+    /**
+     * The language of a recipient, when it is installed and not the current language.
+     *
+     * @param stdClass $recipient the recipient
+     * @return string|null
+     */
+    private static function get_language(stdClass $recipient): ?string {
+        $lang = (string) ($recipient->lang ?? '');
+        if ($lang === '' || $lang === current_language() || !get_string_manager()->translation_exists($lang, false)) {
+            return null;
+        }
+        return $lang;
+    }
+
+    /**
+     * Render the issue in the current language.
+     *
+     * @param stdClass|null $recipient see render()
+     * @param bool $unsublink see render()
+     * @param bool $requirecontent see render()
+     * @return rendered_issue|null
+     */
+    private function render_in_current_language(?stdClass $recipient, bool $unsublink, bool $requirecontent): ?rendered_issue {
         $visible = [];
         $hascontent = false;
         foreach ($this->get_rendered_sections() as $rendered) {
@@ -162,20 +197,21 @@ class issue_renderer {
     }
 
     /**
-     * The sections of the issue, each rendered once.
+     * The sections of the issue, each rendered once in the current language.
      *
      * @return stdClass[]
      */
     private function get_rendered_sections(): array {
-        if ($this->rendered === null) {
-            $this->rendered = [];
+        $lang = current_language();
+        if (!isset($this->rendered[$lang])) {
+            $this->rendered[$lang] = [];
             foreach (issue_sections::load_sections((int) $this->context->get_issue()->id) as $section) {
                 if ($rendered = $this->render_one($section)) {
-                    $this->rendered[] = $rendered;
+                    $this->rendered[$lang][] = $rendered;
                 }
             }
         }
-        return $this->rendered;
+        return $this->rendered[$lang];
     }
 
     /**

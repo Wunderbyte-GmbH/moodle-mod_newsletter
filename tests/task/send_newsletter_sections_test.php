@@ -169,6 +169,33 @@ final class send_newsletter_sections_test extends section_testcase {
     }
 
     /**
+     * Recipients get the issue in their language; languages that are not installed fall back.
+     *
+     * @return void
+     */
+    public function test_recipient_language(): void {
+        global $CFG, $DB;
+        // A minimal German language pack; the plugin brings its German strings.
+        make_writable_directory($CFG->dataroot . '/lang/de');
+        file_put_contents(
+            $CFG->dataroot . '/lang/de/langconfig.php',
+            "<?php\n\$string['thislanguage'] = 'Deutsch';\n\$string['parentlanguage'] = '';\n"
+        );
+        get_string_manager()->reset_caches();
+        $DB->set_field('user', 'lang', 'de', ['id' => $this->student->id]);
+        $DB->set_field('user', 'lang', 'xx', ['id' => $this->graz->id]);
+        $this->issue_with([['intro', ['text' => '<p>Hello</p>'], null]]);
+
+        $this->send();
+        $mails = $this->mails();
+
+        $this->assertStringContainsString('Abonnement zu k', $mails[$this->student->email]);
+        $this->assertStringContainsString('lang="de"', $mails[$this->student->email]);
+        $this->assertStringContainsString('Click here to unsubscribe', $mails[$this->graz->email]);
+        $this->assertSame('en', current_language());
+    }
+
+    /**
      * The issue filter decides who gets the issue at all, the section filter what they see.
      *
      * @return void
