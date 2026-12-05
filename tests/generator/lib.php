@@ -94,4 +94,55 @@ class mod_newsletter_generator extends testing_module_generator {
         $record->id = $DB->insert_record('newsletter_issues', $record);
         return $record;
     }
+
+    /**
+     * Create an issue made of sections, with no sections yet.
+     *
+     * @param array|stdClass $record issue fields; newsletterid is required
+     * @return stdClass the created issue record
+     */
+    public function create_section_issue($record): stdClass {
+        $record = (array) $record + [
+            'format' => 'sections',
+            'theme' => '',
+            'htmlcontent' => '',
+            'delivered' => NEWSLETTER_DELIVERY_STATUS_UNKNOWN,
+        ];
+        return $this->create_issue($record);
+    }
+
+    /**
+     * Create a section of an issue, or of the section library when issueid is 0.
+     *
+     * Sections are appended at the end of their issue unless sortorder is given.
+     *
+     * @param array|stdClass $record section fields; newsletterid and type are required,
+     *      content (array) is stored as the section's data
+     * @return \mod_newsletter\local\section\section the created section
+     */
+    public function create_section($record): \mod_newsletter\local\section\section {
+        global $DB, $USER;
+
+        $record = (array) $record;
+        $type = \mod_newsletter\local\section\registry::get_type($record['type']);
+        $issueid = $record['issueid'] ?? 0;
+        $content = ($record['content'] ?? []) + $type->get_default_data();
+        unset($record['content']);
+        $sortorder = $DB->count_records('newsletter_sections', [
+            'newsletterid' => $record['newsletterid'],
+            'issueid' => $issueid,
+        ]);
+        $record += [
+            'issueid' => $issueid,
+            'variant' => $type->get_default_variant(),
+            'sortorder' => $sortorder,
+            'userfilter' => null,
+            'status' => $issueid ? '' : 'draft',
+            'sourceid' => 0,
+            'authorid' => $USER->id,
+        ];
+        $section = new \mod_newsletter\local\section\section(0, (object) $record);
+        $section->set_content($content);
+        return $section->create();
+    }
 }
