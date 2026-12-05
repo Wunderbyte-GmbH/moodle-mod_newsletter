@@ -42,7 +42,7 @@ export interface ComposerProps {
     library?: LibraryItem[];
 }
 
-/** Preview heights by section type; the frames are sandboxed and cannot be measured. */
+/** Preview heights by section type, used until a frame has measured its content. */
 const PREVIEW_HEIGHTS: Record<string, number> = {header: 160, footer: 120, cta: 180};
 
 /**

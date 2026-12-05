@@ -111,7 +111,7 @@ function Preview({ issueid, users, userid, strings }) {
       {
         name: "nl-preview",
         title: strings.preview,
-        sandbox: "",
+        sandbox: "allow-same-origin",
         srcDoc: result?.html ?? "",
         className: "nl-preview-frame d-block border rounded mx-auto",
         style: { width: mode === "mobile" ? 375 : "100%", height: "75vh" }

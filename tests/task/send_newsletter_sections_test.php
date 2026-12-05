@@ -145,6 +145,30 @@ final class send_newsletter_sections_test extends section_testcase {
     }
 
     /**
+     * Mail clients are not logged in: links to the logo carry the recipient's file token.
+     *
+     * @return void
+     */
+    public function test_files_carry_recipient_token(): void {
+        $contextid = (int) $this->newsletter->get_context()->id;
+        get_file_storage()->create_file_from_string([
+            'contextid' => $contextid, 'component' => 'mod_newsletter', 'filearea' => 'logo',
+            'itemid' => 0, 'filepath' => '/', 'filename' => 'logo.png',
+        ], 'png');
+        $this->issue_with([['intro', ['text' => '<p>Hello</p>'], null]]);
+
+        $this->send();
+        $mails = $this->mails();
+
+        $wien = $mails[$this->student->email];
+        $graz = $mails[$this->graz->email];
+        $token = get_user_key('core_files', (int) $this->student->id);
+        $this->assertStringContainsString("/tokenpluginfile.php/{$token}/{$contextid}/mod_newsletter/logo/", $wien);
+        $this->assertStringNotContainsString($token, $graz);
+        $this->assertStringNotContainsString('/pluginfile.php/', $wien . $graz);
+    }
+
+    /**
      * The issue filter decides who gets the issue at all, the section filter what they see.
      *
      * @return void

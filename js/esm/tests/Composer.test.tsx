@@ -185,7 +185,8 @@ describe('Composer', () => {
         const frames = document.querySelectorAll('iframe');
         expect(frames.length).toBe(2);
         frames.forEach(frame => {
-            expect(frame.getAttribute('sandbox')).toBe('');
+            // Same origin for images with the user's login; still no scripts, forms or navigation.
+            expect(frame.getAttribute('sandbox')).toBe('allow-same-origin');
         });
         await waitFor(() => expect(frames[0].getAttribute('srcdoc')).toContain('preview'));
     });

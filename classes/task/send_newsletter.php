@@ -31,6 +31,7 @@ use html_writer;
 use mod_newsletter\issue_form;
 use mod_newsletter\issue_parser;
 use mod_newsletter\local\render\issue_renderer;
+use mod_newsletter\local\mail_files;
 use stdClass;
 use mod_newsletter\newsletter;
 use moodle_url;
@@ -284,6 +285,9 @@ class send_newsletter extends \core\task\scheduled_task {
 
                 $plaintextuser = str_replace($toreplace, $replacement, $plaintextuser);
                 $htmluser = str_replace($toreplace, $replacement, $htmluser);
+                $contextid = (int) $newsletter->get_context()->id;
+                $plaintextuser = mail_files::add_token($plaintextuser, $contextid, (int) $recipient->id);
+                $htmluser = mail_files::add_token($htmluser, $contextid, (int) $recipient->id);
 
                 $userfrom->customheaders = $this->get_mail_headers($newsletter, $issue, $recipient, $hostname);
                 $result = email_to_user(
@@ -416,13 +420,14 @@ class send_newsletter extends \core\task\scheduled_task {
                 $recipient = $DB->get_record('user', ['id' => $delivery->userid, 'deleted' => 0]);
                 $rendered = $recipient ? $renderer->render($recipient, !isset($nounsublink[$recipient->id])) : null;
                 if ($rendered) {
+                    $contextid = (int) $newsletter->get_context()->id;
                     $userfrom->customheaders = $this->get_mail_headers($newsletter, $issue, $recipient, $hostname);
                     $result = email_to_user(
                         $recipient,
                         $userfrom,
                         $issue->title,
-                        $rendered->text,
-                        $rendered->html,
+                        mail_files::add_token($rendered->text, $contextid, (int) $recipient->id),
+                        mail_files::add_token($rendered->html, $contextid, (int) $recipient->id),
                         $attachment,
                         $fname
                     );
