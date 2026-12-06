@@ -24,9 +24,9 @@
 
 defined('MOODLE_INTERNAL') || die();
 
-$plugin->version = 2026120501;
+$plugin->version = 2026120502;
 $plugin->requires = 2024100700;
 $plugin->maturity = MATURITY_STABLE;
-$plugin->release = 'v2.4.4-UkrainskaPravda';  // Already used names: Der Standard, Le Monde Diplomatique, NewYorkTimes.
+$plugin->release = 'v2.5.0-Falter';  // Already used names: Der Standard, Le Monde Diplomatique, NewYorkTimes, UkrainskaPravda.
 $plugin->supported = [405, 503];
 $plugin->component = 'mod_newsletter';
