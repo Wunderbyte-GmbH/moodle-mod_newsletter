@@ -147,6 +147,7 @@ $string['issuedraft'] = 'Entwurf';
 $string['issuedraft_help'] = 'Ein Entwurf wird nie versendet und ist nur für Personen sichtbar, die Ausgaben bearbeiten dürfen. Entfernen Sie das Häkchen und legen Sie das Veröffentlichungsdatum fest, um die Ausgabe freizugeben.';
 $string['issuedraftinfo'] = 'Sie dürfen keine Ausgaben veröffentlichen. Die Ausgabe wird als Entwurf gespeichert und erst versendet, wenn eine Person mit Veröffentlichungsrecht sie freigibt.';
 $string['issuedraftlabel'] = 'Entwurf: noch nicht freigegeben';
+$string['issuedraftnotice'] = 'Diese Ausgabe ist ein Entwurf und wird nicht versendet. Wenn sie fertig ist, entfernen Sie in den Einstellungen der Ausgabe das Häkchen bei <strong>Entwurf</strong> und legen Sie das Veröffentlichungsdatum fest.';
 $string['issuesections'] = 'Abschnitte dieser Ausgabe';
 $string['issuesectionsfrozen'] = 'Der Versand dieser Ausgabe hat begonnen. Ihre Abschnitte können nicht mehr geändert werden.';
 $string['issuesettings'] = 'Einstellungen der Ausgabe';

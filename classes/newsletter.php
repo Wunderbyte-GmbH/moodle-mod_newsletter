@@ -917,7 +917,8 @@ class newsletter implements renderable {
             $issue->toc = 0;
             $issue->stylesheetid = NEWSLETTER_DEFAULT_STYLESHEET;
             $issue->delivered = NEWSLETTER_DELIVERY_STATUS_UNKNOWN;
-            $issue->draft = $this->can_publish() ? 0 : 1;
+            // New issues are drafts until somebody releases them in the issue settings.
+            $issue->draft = 1;
             $issue->format = self::FORMAT_SECTIONS;
         } else if (
             ($issue->format ?? self::FORMAT_HTML) === self::FORMAT_SECTIONS
@@ -1173,6 +1174,9 @@ class newsletter implements renderable {
 
         if (!$sections->can_edit()) {
             $output .= $OUTPUT->notification(get_string('issuesectionsfrozen', 'mod_newsletter'), 'info', false);
+        } else if (!empty($issue->draft)) {
+            $draftnotice = $this->can_publish() ? 'issuedraftnotice' : 'issuedraftinfo';
+            $output .= $OUTPUT->notification(get_string($draftnotice, 'mod_newsletter'), 'info', false);
         }
 
         $library = [];

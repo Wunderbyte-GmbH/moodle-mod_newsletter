@@ -49,9 +49,10 @@ section issues. They start with a header and a footer, and the composer opens.
 The issue settings (title, recipients, **Draft**, **Publish on**) stay available through
 **Issue settings** in the composer.
 
-> **Check the publishing date.** A new issue is not a draft and is published 48 hours after it was
-> created. Tick **Draft** while you are still working on it, or set **Publish on** to the date you
-> want.
+A new issue is a **draft**: it is not sent, and only people who can edit issues see it. When the
+issue is ready, open **Issue settings**, clear **Draft** and set **Publish on**. People who may not
+publish issues (`mod/newsletter:publishissue`) cannot clear **Draft**; somebody who may releases
+the issue for them.
 
 ## 3. Compose the issue
 
@@ -157,7 +158,7 @@ of a school newspaper team, with a permission override in the newsletter.
 
 ## 9. Sending
 
-When the publishing date is reached, the scheduled task *Send newsletter* sends the issue to the
+When an issue is released and its publishing date is reached, the scheduled task *Send newsletter* sends the issue to the
 subscribers who match the issue's conditions. Each recipient gets:
 
 - the sections meant for them, with their placeholders replaced,

@@ -150,6 +150,7 @@ $string['issuedraft'] = 'Draft';
 $string['issuedraft_help'] = 'A draft is never sent and only people who can edit issues see it. Clear the checkbox and set the publishing date to release the issue.';
 $string['issuedraftinfo'] = 'You cannot publish issues. The issue is saved as a draft and will only be sent once somebody allowed to publish it releases it.';
 $string['issuedraftlabel'] = 'Draft: not released yet';
+$string['issuedraftnotice'] = 'This issue is a draft and will not be sent. When it is ready, clear <strong>Draft</strong> and set the publishing date in the issue settings.';
 $string['issuesections'] = 'Sections of this issue';
 $string['issuesectionsfrozen'] = 'Sending of this issue has started. Its sections cannot be changed any more.';
 $string['issuesettings'] = 'Issue settings';

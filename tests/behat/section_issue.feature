@@ -29,6 +29,7 @@ Feature: Compose newsletter issues from sections
     And I press "Save changes"
     Then I should see "Header" in the "[aria-label='Sections of this issue']" "css_element"
     And I should see "Footer" in the "[aria-label='Sections of this issue']" "css_element"
+    And I should see "This issue is a draft and will not be sent"
     And I click on "Article" "button" in the "[aria-label='Add section']" "css_element"
     And I set the field "Title" to "Spring workshop"
     And I set the field "Link label" to "Register"
@@ -41,6 +42,7 @@ Feature: Compose newsletter issues from sections
     And "Intro text" "text" should appear before "Spring workshop" "text"
     And I set the field "Template style" to "Classic"
     And I am on the "School news" "newsletter activity" page
+    And I should see "Draft: not released yet"
     And I follow "December issue"
     And I should see "Spring workshop"
     And I should see "Example school"
