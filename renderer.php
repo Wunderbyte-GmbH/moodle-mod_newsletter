@@ -56,11 +56,7 @@ class mod_newsletter_renderer extends plugin_renderer_base {
      * @return string
      */
     public function render_newsletter_form(newsletter_form $form) {
-        $output = '';
-        if ($form->jsinitfunction) {
-            $this->page->requires->js_init_call($form->jsinitfunction, []);
-        }
-        $output .= $this->output->box_start('boxaligncenter ' . $form->classname);
+        $output = $this->output->box_start('boxaligncenter ' . $form->classname);
         $output .= $this->moodleform($form->form);
         $output .= $this->output->box_end();
 
@@ -492,7 +488,7 @@ class mod_newsletter_renderer extends plugin_renderer_base {
                     $content = get_string('header_actions', 'mod_newsletter');
                     break;
                 default:
-                    throw new \moodle_exception('Unsupported column type: ' . $column, 'mod_newsletter');
+                    throw new \coding_exception('Unsupported column type: ' . $column);
                     break;
             }
             $cell = new html_table_cell($content);
@@ -585,7 +581,7 @@ class mod_newsletter_renderer extends plugin_renderer_base {
                         }
                         break;
                     default:
-                        throw new \moodle_exception('Unsupported column type: ' . $column);
+                        throw new \coding_exception('Unsupported column type: ' . $column);
                         break;
                 }
                 $cell = new html_table_cell($content);

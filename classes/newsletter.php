@@ -422,9 +422,7 @@ class newsletter implements renderable {
                 $output = $this->display_guest_subscribe_form($params);
                 break;
             default:
-                throw new moodle_exception(
-                    'Wrong ' . NEWSLETTER_PARAM_ACTION . ' parameter value: ' . $params[NEWSLETTER_PARAM_ACTION]
-                );
+                throw new moodle_exception('invalidaction', 'error');
         }
         return $output;
     }
@@ -663,9 +661,7 @@ class newsletter implements renderable {
     private function view_read_issue_page(array $params) {
         $currentissue = $this->get_issue($params[NEWSLETTER_PARAM_ISSUE]);
         if (!$currentissue) {
-            throw new moodle_exception(
-                'Wrong ' . NEWSLETTER_PARAM_ISSUE . ' parameter value: ' . $params[NEWSLETTER_PARAM_ISSUE]
-            );
+            throw new moodle_exception('issuenotfound', 'mod_newsletter');
         }
         // Unpublished issues and drafts are for their authors only.
         if (!self::is_issue_published($currentissue)) {
@@ -840,9 +836,7 @@ class newsletter implements renderable {
                 $params[NEWSLETTER_PARAM_ISSUE]
             )
         ) {
-            throw new moodle_exception(
-                'Wrong ' . NEWSLETTER_PARAM_ISSUE . ' parameter value: ' . $params[NEWSLETTER_PARAM_ISSUE]
-            );
+            throw new moodle_exception('issuenotfound', 'mod_newsletter');
         }
 
         if ($params[NEWSLETTER_PARAM_CONFIRM] != NEWSLETTER_CONFIRM_UNKNOWN) {
@@ -854,7 +848,7 @@ class newsletter implements renderable {
             } else if ($params[NEWSLETTER_PARAM_CONFIRM] == NEWSLETTER_CONFIRM_NO) {
                 redirect($url);
             } else {
-                throw new moodle_exception("Wrong confirm!");
+                throw new moodle_exception('invalidrequest', 'error');
             }
         }
 
@@ -902,9 +896,7 @@ class newsletter implements renderable {
         $ctx = $options['context'];
 
         if (!$this->check_issue_id($params[NEWSLETTER_PARAM_ISSUE])) {
-            throw new moodle_exception(
-                'Wrong ' . NEWSLETTER_PARAM_ISSUE . ' parameter value: ' . $params[NEWSLETTER_PARAM_ISSUE]
-            );
+            throw new moodle_exception('issuenotfound', 'mod_newsletter');
         }
 
         $context = $this->get_context();
@@ -1574,7 +1566,7 @@ class newsletter implements renderable {
                         $this->unsubscribe_cohort($cohortid);
                     }
                 } else {
-                    throw new moodle_exception("Wrong submit!");
+                    throw new moodle_exception('invalidrequest', 'error');
                 }
                 redirect($url);
             }
@@ -1768,7 +1760,7 @@ class newsletter implements renderable {
             } else if ($params[NEWSLETTER_PARAM_CONFIRM] == NEWSLETTER_CONFIRM_NO) {
                 redirect($redirecturl);
             } else {
-                throw new moodle_exception("Wrong confirm!");
+                throw new moodle_exception('invalidrequest', 'error');
             }
         }
 
