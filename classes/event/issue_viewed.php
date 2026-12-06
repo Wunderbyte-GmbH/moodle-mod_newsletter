@@ -24,7 +24,6 @@
 
 namespace mod_newsletter\event;
 
-
 /**
  * The mod_newsletter issue viewed event class.
  *

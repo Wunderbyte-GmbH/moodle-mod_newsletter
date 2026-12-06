@@ -136,7 +136,7 @@ class newsletter implements renderable {
      * $nl = new \newsletter($context)!!!
      *
      * @param context_module $context
-     * @param boolean $eagerload
+     * @param bool $eagerload
      */
     public function __construct(context_module $context, bool $eagerload = false) {
         global $DB;
@@ -331,6 +331,7 @@ class newsletter implements renderable {
     /**
      * Render the view according to passed parameters
      *
+     * @param array $params the parameters of the page
      * @return string rendered view
      */
     public function view($params): string {
@@ -1201,8 +1202,7 @@ class newsletter implements renderable {
     /**
      * Get number of delivered issues
      *
-     * @param $userid
-     * @param $issueid
+     * @param int $userid
      * @return int
      * @throws \dml_exception
      */
@@ -1488,7 +1488,7 @@ class newsletter implements renderable {
     /**
      * Check if issueid exists
      *
-     * @param $issueid
+     * @param int $issueid
      * @return bool
      * @throws coding_exception
      * @throws \dml_exception
@@ -2281,9 +2281,9 @@ class newsletter implements renderable {
     /**
      * set health status to "unsubscribed" for this instance of the newsletter
      *
-     * @param number $subscriptionid
-     * @param number $userid only used for log data
-     * @return boolean
+     * @param int $subid
+     * @param int $userid only used for log data
+     * @return bool
      */
     public function unsubscribe($subid, $userid = 0) {
         global $DB, $USER;
@@ -2511,6 +2511,8 @@ class newsletter implements renderable {
     /**
      * Obtains WHERE clause to filter results by defined search for view managesubscriptions
      *
+     * @param array $getparams the search parameters
+     * @param bool $count whether the query counts the subscriptions
      * @return array Two-element array with SQL and params for WHERE clause
      */
     public function get_filter_sql(array $getparams, $count = false) {
@@ -2559,8 +2561,8 @@ class newsletter implements renderable {
      * this function will create a new instance and return
      * the id number of the new instance.
      *
-     * @param object $newsletter An object from the form in mod_form.php
-     * @param \mod_newsletter_mod_form $mform
+     * @param stdClass $newsletter An object from the form in mod_form.php
+     * @param \mod_newsletter_mod_form|null $mform
      * @return int The id of the newly inserted newsletter record
      */
     public function add_instance(stdClass $newsletter, ?\mod_newsletter_mod_form $mform = null) {
@@ -2609,7 +2611,8 @@ class newsletter implements renderable {
     /**
      * Update this instance in the database.
      *
-     * @param stdClass $formdata - the data submitted from the form
+     * @param stdClass $data - the data submitted from the form
+     * @param \mod_newsletter_mod_form|null $mform the form
      * @return bool false if an error occurs
      */
     public function update_instance($data, $mform) {
@@ -2652,8 +2655,8 @@ class newsletter implements renderable {
     /**
      * Function to duplicate newsletter and reset date to the future.
      *
-     * @param integer $issueid
-     * @return void
+     * @param int $issueid
+     * @return int|null the id of the copy
      */
     private function duplicate_issue(int $issueid): ?int {
         global $DB;

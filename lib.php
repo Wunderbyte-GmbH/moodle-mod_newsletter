@@ -182,8 +182,8 @@ function newsletter_reset_course_form_defaults($course) {
  * will create a new instance and return the id number
  * of the new instance.
  *
- * @param object $newsletter An object from the form in mod_form.php
- * @param mod_newsletter_mod_form $mform
+ * @param stdClass $data An object from the form in mod_form.php
+ * @param mod_newsletter_mod_form|null $mform
  * @return int The id of the newly inserted newsletter record
  */
 function newsletter_add_instance(stdClass $data, ?mod_newsletter_mod_form $mform = null) {
@@ -198,9 +198,9 @@ function newsletter_add_instance(stdClass $data, ?mod_newsletter_mod_form $mform
  * (defined by the form in mod_form.php) this function
  * will update an existing instance with new data.
  *
- * @param object $newsletter An object from the form in mod_form.php
- * @param mod_newsletter_mod_form $mform
- * @return boolean Success/Fail
+ * @param stdClass $data An object from the form in mod_form.php
+ * @param mod_newsletter_mod_form|null $mform
+ * @return bool Success/Fail
  */
 function newsletter_update_instance(stdClass $data, ?mod_newsletter_mod_form $mform = null) {
     $context = context_module::instance($data->coursemodule);
@@ -323,7 +323,7 @@ function newsletter_get_all_valid_recipients($newsletterid, $userfilter = null) 
  * Returns the lists of all browsable file areas within the given module context
  *
  * The file area 'intro' for the activity introduction field is added automatically
- * by {@link file_browser::get_file_info_context_module()}
+ * by {@see file_browser::get_file_info_context_module()}
  *
  * @param stdClass $course
  * @param stdClass $cm
@@ -537,11 +537,12 @@ function newsletter_pluginfile(
  * @param stdClass $course
  * @param stdClass $module
  * @param cm_info $cm
+ * @return void
  */
 function newsletter_extend_navigation(
     navigation_node $navref,
-    stdclass $course,
-    stdclass $module,
+    stdClass $course,
+    stdClass $module,
     cm_info $cm
 ) {
     global $DB;
@@ -631,8 +632,9 @@ function newsletter_extend_navigation(
  * by AJAX
  * so it is safe to rely on the $PAGE.
  *
- * @param settings_navigation $settingsnav {@link settings_navigation}
- * @param navigation_node $newsletternode {@link navigation_node}
+ * @param settings_navigation $settingsnav the settings navigation
+ * @param navigation_node|null $newsletternode the node of the newsletter
+ * @return void
  */
 function newsletter_extend_settings_navigation(
     settings_navigation $settingsnav,

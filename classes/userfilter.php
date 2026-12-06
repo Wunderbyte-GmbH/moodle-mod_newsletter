@@ -109,7 +109,9 @@ class userfilter {
     /**
      * Add alls the form elements needed.
      *
-     * @param [type] $mform
+     * @param \MoodleQuickForm $mform
+     * @param int $newsletterid
+     * @param mixed $userfilter the saved filter, if any
      * @return void
      */
     public static function insert_form_elements(&$mform, $newsletterid, $userfilter) {
@@ -383,9 +385,10 @@ class userfilter {
 
     /**
      * Returns where sql string and adds params, based on input & Operator.
-     * @param string $needle
-     * @param string $haystack
+     * @param string $dbvalue
+     * @param string $formvalue
      * @param string $operator
+     * @param int $counter
      * @param array $params
      * @return string
      */
@@ -472,7 +475,11 @@ class userfilter {
     }
 
     /**
+     * Put the saved user filter of an issue into the form values.
      *
+     * @param stdClass $issue
+     * @param array $setarry the form values
+     * @return void
      */
     public static function set_form_values($issue, &$setarry) {
 

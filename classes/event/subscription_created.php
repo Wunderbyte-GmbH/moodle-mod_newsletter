@@ -24,7 +24,6 @@
 
 namespace mod_newsletter\event;
 
-
 /**
  * The mod_newsletter subscription created event class.
  *

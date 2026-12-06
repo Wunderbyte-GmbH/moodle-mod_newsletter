@@ -138,7 +138,7 @@ class issue_parser {
     /**
      * Generate the table of content for the newsletter issue
      * The resulting HTML is saved as the TOC HTML and the modified HTML of the newsletter
-     * issue is saved as @var string htmlcontent $this->tochtml $this->htmlcontent
+     * issue is saved in $this->tochtml and $this->htmlcontent.
      */
     private function generate_toc() {
         $toc = new \DOMDocument();
@@ -238,6 +238,9 @@ class issue_parser {
     /**
      * Apply the anchors referenced in the table of content to the original HTML of the newsletter issue.
      * Save the modified issue HTML in $htmlcontent
+     *
+     * @param stdClass $headlinenode the headline with its anchor id
+     * @return void
      */
     private function apply_anchors($headlinenode) {
         // Add anchor to headline.
@@ -248,11 +251,10 @@ class issue_parser {
     }
 
     /**
-     * Whether the passed content contains the specified tag
+     * Whether the passed content contains news:// tags
      *
      * @param string $content Content to search for tags.
-     * @param string $tag tag to check.
-     * @return bool Whether the passed content contains the given tag.
+     * @return bool Whether the passed content contains tags.
      */
     private function has_tag($content) {
         if (false === strpos($content, 'news://')) {

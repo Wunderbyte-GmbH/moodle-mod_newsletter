@@ -30,9 +30,10 @@ class newsletter_editor extends editor {
      * Use this editor for given element.
      *
      * @param string $elementid
-     * @param array $options
-     * @param array $fpoptions
-     * @param null $issue
+     * @param array|null $options
+     * @param array|null $fpoptions
+     * @param stdClass|null $issue
+     * @param array $files
      */
     public function use_editor($elementid, ?array $options = null, $fpoptions = null, $issue = null, array $files = []) {
         global $PAGE, $CFG;

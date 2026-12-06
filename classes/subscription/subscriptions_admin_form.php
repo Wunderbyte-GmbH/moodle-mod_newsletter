@@ -22,7 +22,9 @@
  * @copyright  2015 onwards David Bogner <info@edulabs.org>
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
+
 namespace mod_newsletter\subscription;
+
 use context_course;
 
 defined('MOODLE_INTERNAL') || die();
