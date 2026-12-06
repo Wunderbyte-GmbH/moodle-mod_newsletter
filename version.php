@@ -24,9 +24,9 @@
 
 defined('MOODLE_INTERNAL') || die();
 
-$plugin->version = 2026120604;
+$plugin->version = 2026120605;
 $plugin->requires = 2026100500; // Moodle 5.3. Moodle 4.5 is maintained on MOODLE_405_STABLE.
 $plugin->maturity = MATURITY_STABLE;
-$plugin->release = 'v2.4.4-UkrainskaPravda';  // Already used names: Der Standard, Le Monde Diplomatique, NewYorkTimes.
+$plugin->release = 'v3.0.0-Falter';  // Already used names: Der Standard, Le Monde Diplomatique, NewYorkTimes, UkrainskaPravda.
 $plugin->supported = [503, 503];
 $plugin->component = 'mod_newsletter';
