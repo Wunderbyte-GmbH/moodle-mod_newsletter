@@ -46,12 +46,12 @@ $conf = get_config('mod_newsletter');
 echo $OUTPUT->header();
 
 $bounceprocessor = new \mod_newsletter\bounce\bounceprocessor($conf);
-echo \html_writer::tag('h1', 'Testing a single message of the local emls testfolder');
+echo $OUTPUT->heading(get_string('bouncetestsamples', 'mod_newsletter'));
 if ($bounceprocessor->openEmlFolder($CFG->dirroot . '/mod/newsletter/emls')) {
     $bounceprocessor->testrun();
 }
 
-echo \html_writer::tag('h1', 'Testing settings for the bounce mailbox');
+echo $OUTPUT->heading(get_string('bouncetestmailbox', 'mod_newsletter'));
 if (!function_exists('imap_open')) {
     echo $OUTPUT->notification(get_string('config_bounce_noimap', 'mod_newsletter'), 'error');
 } else if ($bounceprocessor->openImapRemote()) {

@@ -87,8 +87,6 @@ class newsletter_form implements renderable {
     public $title = '';
     /** @var string the name of the class to assign to the container */
     public $classname = '';
-    /** @var string an optional js function to add to the page requires */
-    public $jsinitfunction = '';
 
     /**
      * Constructor
@@ -96,13 +94,11 @@ class newsletter_form implements renderable {
      * @param moodleform $form This is the moodleform
      * @param string $title This is the title displayed in the header
      * @param string $classname This is the class name for the container div
-     * @param string $jsinitfunction This is an optional js function to add to the page requires
      */
-    public function __construct(moodleform $form, $title = '', $classname = '', $jsinitfunction = '') {
+    public function __construct(moodleform $form, $title = '', $classname = '') {
         $this->form = $form;
         $this->title = $title;
         $this->classname = $classname;
-        $this->jsinitfunction = $jsinitfunction;
     }
 }
 
