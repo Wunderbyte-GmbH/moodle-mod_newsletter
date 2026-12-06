@@ -61,7 +61,7 @@ class issue_form extends moodleform {
      * Returns the options array to use in newsletter text editor
      *
      * @param context_module $context
-     * @param int $issued id of newsletter issue, use null when adding new issue
+     * @param int|null $issueid id of newsletter issue, use null when adding new issue
      * @return array
      */
     public static function editor_options(context_module $context, $issueid) {

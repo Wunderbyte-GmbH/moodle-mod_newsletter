@@ -52,7 +52,7 @@ class newsletter_header implements renderable {
      * Constructor
      *
      * @param stdClass $newsletter - the newsletter database record
-     * @param mixed $context context|null - the course module context
+     * @param context $context - the course module context
      * (or the course context if the coursemodule has not been created yet)
      * @param bool $showintro - show or hide the intro
      * @param int $coursemoduleid - the course module id

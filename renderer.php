@@ -52,7 +52,7 @@ class mod_newsletter_renderer extends plugin_renderer_base {
     /**
      * Renders a generic form
      *
-     * @param assign_form $form The form to render
+     * @param newsletter_form $form The form to render
      * @return string
      */
     public function render_newsletter_form(newsletter_form $form) {

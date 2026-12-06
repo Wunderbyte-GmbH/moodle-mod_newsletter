@@ -21,8 +21,8 @@
  * @copyright 2015 David Bogner <info@edulabs.org>
  * @license http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
-namespace mod_newsletter\event;
 
+namespace mod_newsletter\event;
 
 /**
  * The mod_newsletter subscription unsubscribed event class.

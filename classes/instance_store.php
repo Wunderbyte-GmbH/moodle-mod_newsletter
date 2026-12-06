@@ -45,9 +45,9 @@ class mod_newsletter_instance_store {
     /**
      * Adds instance to local store.
      *
-     * @param int newsletter id.
-     * @param string Instance type name.
-     * @param mixed Instance object.
+     * @param int $newsletterid newsletter id.
+     * @param string $typename Instance type name.
+     * @param mixed $instance Instance object.
      * @return object $instance
      */
     public static function register($newsletterid, $typename, $instance) {
@@ -60,9 +60,9 @@ class mod_newsletter_instance_store {
     /**
      * Removes instance from local store.
      *
-     * @param int newsletter id.
-     * @param string Instance type name.
-     * @return void.
+     * @param int $newsletterid newsletter id.
+     * @param string|null $typename Instance type name.
+     * @return void
      */
     public static function unregister($newsletterid = 0, $typename = null) {
         if (!$newsletterid) {

@@ -57,6 +57,7 @@
  * @copyright 2009-2010 Abhinav Singh <me@abhinavsingh.com>
  * @license   http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
+
 namespace mod_newsletter;
 
 /**
