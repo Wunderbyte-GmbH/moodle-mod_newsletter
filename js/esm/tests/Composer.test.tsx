@@ -152,6 +152,27 @@ describe('Composer', () => {
         expect(within(screen.getByRole('group', {name: strings.layout})).getByRole('radio', {name: 'Boxed'})).toBeChecked();
     });
 
+    it('checks the chosen layout before the server answers', () => {
+        repo.updateSectionLayout.mockReturnValue(new Promise(() => undefined));
+        renderComposer();
+
+        fireEvent.click(screen.getByText('Welcome'));
+        fireEvent.click(within(screen.getByRole('group', {name: strings.layout})).getByRole('radio', {name: 'Boxed'}));
+
+        expect(within(screen.getByRole('group', {name: strings.layout})).getByRole('radio', {name: 'Boxed'})).toBeChecked();
+    });
+
+    it('goes back to the old layout when saving it fails', async() => {
+        repo.updateSectionLayout.mockRejectedValue(new Error('Saving failed'));
+        renderComposer();
+
+        fireEvent.click(screen.getByText('Welcome'));
+        fireEvent.click(within(screen.getByRole('group', {name: strings.layout})).getByRole('radio', {name: 'Boxed'}));
+
+        await waitFor(() => expect(showError).toHaveBeenCalled());
+        expect(within(screen.getByRole('group', {name: strings.layout})).getByRole('radio', {name: 'Boxed'})).not.toBeChecked();
+    });
+
     it('loads the form of the selected section and shows what was saved', async() => {
         renderComposer();
 

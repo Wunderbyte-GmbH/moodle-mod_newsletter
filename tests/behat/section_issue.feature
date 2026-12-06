@@ -35,6 +35,7 @@ Feature: Compose newsletter issues from sections
     And I set the field "Link URL" to "https://example.org/register"
     And I click on "Save" "button" in the "[data-region='section-form']" "css_element"
     And I set the field "Card" to "1"
+    And the field "Card" matches value "1"
     And I click on "Intro text" "button" in the "[aria-label='Add section']" "css_element"
     And I click on "Move up: Intro text" "button"
     And "Intro text" "text" should appear before "Spring workshop" "text"

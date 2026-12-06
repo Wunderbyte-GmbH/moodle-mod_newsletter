@@ -108,10 +108,15 @@ export default function Composer({issueid, structure, strings, library = []}: Co
             .catch(showError);
     };
 
+    /** Show the chosen layout at once, so the radio stays checked, and go back to the old one if saving fails. */
     const changeVariant = (section: SectionSummary, variant: string) => {
+        dispatch({type: 'update', section: {...section, variant}});
         repository.updateSectionLayout(section.id, variant, null)
             .then(updated)
-            .catch(showError);
+            .catch(error => {
+                dispatch({type: 'update', section});
+                showError(error);
+            });
     };
 
     const changeStyle = (value: string) => {

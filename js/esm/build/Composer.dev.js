@@ -58,7 +58,11 @@ function Composer({ issueid, structure, strings, library = [] }) {
     repository.deleteSection(id).then(() => dispatch({ type: "remove", id })).catch(showError);
   }, "remove");
   const changeVariant = /* @__PURE__ */ __name((section, variant) => {
-    repository.updateSectionLayout(section.id, variant, null).then(updated).catch(showError);
+    dispatch({ type: "update", section: { ...section, variant } });
+    repository.updateSectionLayout(section.id, variant, null).then(updated).catch((error) => {
+      dispatch({ type: "update", section });
+      showError(error);
+    });
   }, "changeVariant");
   const changeStyle = /* @__PURE__ */ __name((value) => {
     repository.setIssueStyle(issueid, value).then((result) => {
@@ -75,7 +79,7 @@ function Composer({ issueid, structure, strings, library = [] }) {
       /* @__PURE__ */ jsxDEV("div", { className: "mb-3", children: [
         /* @__PURE__ */ jsxDEV("label", { className: "form-label fw-bold", htmlFor: styleid, children: strings.templatestyle }, void 0, false, {
           fileName: "public/mod/newsletter/js/esm/src/Composer.tsx",
-          lineNumber: 135,
+          lineNumber: 140,
           columnNumber: 21
         }, this),
         /* @__PURE__ */ jsxDEV(
@@ -89,12 +93,12 @@ function Composer({ issueid, structure, strings, library = [] }) {
             children: [
               /* @__PURE__ */ jsxDEV("option", { value: "", children: strings.styledefault }, void 0, false, {
                 fileName: "public/mod/newsletter/js/esm/src/Composer.tsx",
-                lineNumber: 143,
+                lineNumber: 148,
                 columnNumber: 25
               }, this),
               state.structure.themes.map((option) => /* @__PURE__ */ jsxDEV("option", { value: option.name, children: option.label }, option.name, false, {
                 fileName: "public/mod/newsletter/js/esm/src/Composer.tsx",
-                lineNumber: 145,
+                lineNumber: 150,
                 columnNumber: 29
               }, this))
             ]
@@ -103,14 +107,14 @@ function Composer({ issueid, structure, strings, library = [] }) {
           true,
           {
             fileName: "public/mod/newsletter/js/esm/src/Composer.tsx",
-            lineNumber: 136,
+            lineNumber: 141,
             columnNumber: 21
           },
           this
         )
       ] }, void 0, true, {
         fileName: "public/mod/newsletter/js/esm/src/Composer.tsx",
-        lineNumber: 134,
+        lineNumber: 139,
         columnNumber: 17
       }, this),
       /* @__PURE__ */ jsxDEV("ol", { className: "nl-composer-sections list-unstyled", "aria-label": strings.sections, children: sections.map((section, index) => {
@@ -131,17 +135,17 @@ function Composer({ issueid, structure, strings, library = [] }) {
                     children: [
                       /* @__PURE__ */ jsxDEV("span", { className: "badge bg-secondary me-2", children: section.typelabel }, void 0, false, {
                         fileName: "public/mod/newsletter/js/esm/src/Composer.tsx",
-                        lineNumber: 164,
+                        lineNumber: 169,
                         columnNumber: 41
                       }, this),
                       /* @__PURE__ */ jsxDEV("span", { children: section.summary }, void 0, false, {
                         fileName: "public/mod/newsletter/js/esm/src/Composer.tsx",
-                        lineNumber: 165,
+                        lineNumber: 170,
                         columnNumber: 41
                       }, this),
                       section.hasaudience && /* @__PURE__ */ jsxDEV("span", { className: "badge bg-info text-dark ms-2", children: strings.audience }, void 0, false, {
                         fileName: "public/mod/newsletter/js/esm/src/Composer.tsx",
-                        lineNumber: 167,
+                        lineNumber: 172,
                         columnNumber: 45
                       }, this)
                     ]
@@ -150,7 +154,7 @@ function Composer({ issueid, structure, strings, library = [] }) {
                   true,
                   {
                     fileName: "public/mod/newsletter/js/esm/src/Composer.tsx",
-                    lineNumber: 160,
+                    lineNumber: 165,
                     columnNumber: 37
                   },
                   this
@@ -172,14 +176,14 @@ function Composer({ issueid, structure, strings, library = [] }) {
                   false,
                   {
                     fileName: "public/mod/newsletter/js/esm/src/Composer.tsx",
-                    lineNumber: 171,
+                    lineNumber: 176,
                     columnNumber: 41
                   },
                   this
                 )
               ] }, void 0, true, {
                 fileName: "public/mod/newsletter/js/esm/src/Composer.tsx",
-                lineNumber: 159,
+                lineNumber: 164,
                 columnNumber: 33
               }, this),
               /* @__PURE__ */ jsxDEV(
@@ -195,7 +199,7 @@ function Composer({ issueid, structure, strings, library = [] }) {
                 false,
                 {
                   fileName: "public/mod/newsletter/js/esm/src/Composer.tsx",
-                  lineNumber: 184,
+                  lineNumber: 189,
                   columnNumber: 33
                 },
                 this
@@ -206,19 +210,19 @@ function Composer({ issueid, structure, strings, library = [] }) {
           true,
           {
             fileName: "public/mod/newsletter/js/esm/src/Composer.tsx",
-            lineNumber: 153,
+            lineNumber: 158,
             columnNumber: 29
           },
           this
         );
       }) }, void 0, false, {
         fileName: "public/mod/newsletter/js/esm/src/Composer.tsx",
-        lineNumber: 149,
+        lineNumber: 154,
         columnNumber: 17
       }, this)
     ] }, void 0, true, {
       fileName: "public/mod/newsletter/js/esm/src/Composer.tsx",
-      lineNumber: 133,
+      lineNumber: 138,
       columnNumber: 13
     }, this),
     /* @__PURE__ */ jsxDEV("div", { className: "col-lg-5", children: [
@@ -226,7 +230,7 @@ function Composer({ issueid, structure, strings, library = [] }) {
         /* @__PURE__ */ jsxDEV("div", { role: "group", "aria-label": strings.addsection, className: "mb-3", children: [
           /* @__PURE__ */ jsxDEV("div", { className: "fw-bold mb-2", "aria-hidden": "true", children: strings.addsection }, void 0, false, {
             fileName: "public/mod/newsletter/js/esm/src/Composer.tsx",
-            lineNumber: 200,
+            lineNumber: 205,
             columnNumber: 29
           }, this),
           /* @__PURE__ */ jsxDEV("div", { className: "d-flex flex-wrap gap-2", children: state.structure.types.map((type) => /* @__PURE__ */ jsxDEV(
@@ -241,24 +245,24 @@ function Composer({ issueid, structure, strings, library = [] }) {
             false,
             {
               fileName: "public/mod/newsletter/js/esm/src/Composer.tsx",
-              lineNumber: 203,
+              lineNumber: 208,
               columnNumber: 37
             },
             this
           )) }, void 0, false, {
             fileName: "public/mod/newsletter/js/esm/src/Composer.tsx",
-            lineNumber: 201,
+            lineNumber: 206,
             columnNumber: 29
           }, this)
         ] }, void 0, true, {
           fileName: "public/mod/newsletter/js/esm/src/Composer.tsx",
-          lineNumber: 199,
+          lineNumber: 204,
           columnNumber: 25
         }, this),
         /* @__PURE__ */ jsxDEV("div", { role: "group", "aria-label": strings.library, children: [
           /* @__PURE__ */ jsxDEV("div", { className: "fw-bold mb-2", "aria-hidden": "true", children: strings.library }, void 0, false, {
             fileName: "public/mod/newsletter/js/esm/src/Composer.tsx",
-            lineNumber: 215,
+            lineNumber: 220,
             columnNumber: 29
           }, this),
           library.length ? /* @__PURE__ */ jsxDEV("div", { className: "d-flex flex-wrap gap-2", children: library.map((item) => /* @__PURE__ */ jsxDEV(
@@ -274,33 +278,33 @@ function Composer({ issueid, structure, strings, library = [] }) {
             false,
             {
               fileName: "public/mod/newsletter/js/esm/src/Composer.tsx",
-              lineNumber: 219,
+              lineNumber: 224,
               columnNumber: 41
             },
             this
           )) }, void 0, false, {
             fileName: "public/mod/newsletter/js/esm/src/Composer.tsx",
-            lineNumber: 217,
+            lineNumber: 222,
             columnNumber: 33
           }, this) : /* @__PURE__ */ jsxDEV("div", { className: "text-muted small", children: strings.libraryempty }, void 0, false, {
             fileName: "public/mod/newsletter/js/esm/src/Composer.tsx",
-            lineNumber: 231,
+            lineNumber: 236,
             columnNumber: 33
           }, this)
         ] }, void 0, true, {
           fileName: "public/mod/newsletter/js/esm/src/Composer.tsx",
-          lineNumber: 214,
+          lineNumber: 219,
           columnNumber: 25
         }, this)
       ] }, void 0, true, {
         fileName: "public/mod/newsletter/js/esm/src/Composer.tsx",
-        lineNumber: 198,
+        lineNumber: 203,
         columnNumber: 21
       }, this),
       /* @__PURE__ */ jsxDEV("div", { ref: panel, className: "nl-composer-panel", children: selected && canedit ? /* @__PURE__ */ jsxDEV("div", { className: "card", children: /* @__PURE__ */ jsxDEV("div", { className: "card-body", children: [
         /* @__PURE__ */ jsxDEV("h3", { className: "h5", children: `${selected.typelabel}: ${selected.summary}` }, void 0, false, {
           fileName: "public/mod/newsletter/js/esm/src/Composer.tsx",
-          lineNumber: 240,
+          lineNumber: 245,
           columnNumber: 33
         }, this),
         /* @__PURE__ */ jsxDEV(
@@ -315,41 +319,41 @@ function Composer({ issueid, structure, strings, library = [] }) {
           false,
           {
             fileName: "public/mod/newsletter/js/esm/src/Composer.tsx",
-            lineNumber: 241,
+            lineNumber: 246,
             columnNumber: 33
           },
           this
         ),
         /* @__PURE__ */ jsxDEV(SectionForm, { sectionid: selected.id, onSaved: updated }, selected.id, false, {
           fileName: "public/mod/newsletter/js/esm/src/Composer.tsx",
-          lineNumber: 247,
+          lineNumber: 252,
           columnNumber: 33
         }, this)
       ] }, void 0, true, {
         fileName: "public/mod/newsletter/js/esm/src/Composer.tsx",
-        lineNumber: 239,
+        lineNumber: 244,
         columnNumber: 29
       }, this) }, void 0, false, {
         fileName: "public/mod/newsletter/js/esm/src/Composer.tsx",
-        lineNumber: 238,
+        lineNumber: 243,
         columnNumber: 25
       }, this) : canedit && /* @__PURE__ */ jsxDEV("div", { className: "text-muted", children: strings.selectsection }, void 0, false, {
         fileName: "public/mod/newsletter/js/esm/src/Composer.tsx",
-        lineNumber: 251,
+        lineNumber: 256,
         columnNumber: 36
       }, this) }, void 0, false, {
         fileName: "public/mod/newsletter/js/esm/src/Composer.tsx",
-        lineNumber: 236,
+        lineNumber: 241,
         columnNumber: 17
       }, this)
     ] }, void 0, true, {
       fileName: "public/mod/newsletter/js/esm/src/Composer.tsx",
-      lineNumber: 196,
+      lineNumber: 201,
       columnNumber: 13
     }, this)
   ] }, void 0, true, {
     fileName: "public/mod/newsletter/js/esm/src/Composer.tsx",
-    lineNumber: 132,
+    lineNumber: 137,
     columnNumber: 9
   }, this);
 }
