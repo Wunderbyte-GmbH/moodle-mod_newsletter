@@ -28,7 +28,9 @@ jobs:
       # ignore_names: '*.txt,fallback.css'
 
       # Specify paths to ignore for mustache lint
-      # mustache_ignore_names: 'cashier.mustache,shopping_cart_item.mustache'
+      # The mail templates in templates/email use table attributes (width, cellpadding, bgcolor, align,
+      # valign) that HTML5 calls obsolete, but that Outlook and other mail clients need for the layout.
+      mustache_ignore_names: 'article_card.mustache,article_imageleft.mustache,article_imageright.mustache,article_imagetop.mustache,cta_banner.mustache,cta_button.mustache,events_compact.mustache,events_list.mustache,header_banner.mustache,header_plain.mustache,intro_boxed.mustache,layout.mustache,section.mustache'
 
       # Specify paths to ignore for code checker
       codechecker_ignore_paths: 'vendor/,lib/,emls/'
