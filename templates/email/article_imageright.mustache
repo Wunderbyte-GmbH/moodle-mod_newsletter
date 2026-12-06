@@ -24,9 +24,12 @@
     Example context (json):
     {"title": "Spring workshop", "subtitle": "12 March", "text": "<p>Bring your laptop.</p>", "hasimage": true, "imageurl": "https://example.org/photo.jpg", "imagealt": "Workshop", "haslink": true, "linkurl": "https://example.org", "linklabel": "Register", "theme": {"font": "Helvetica, Arial, sans-serif", "headingfont": "Georgia, serif", "accent": "#0f766e", "text": "#1f2328", "muted": "#4b5563", "background": "#e6f2f0", "card": "#ecf7f5", "radius": "12px"} }
 }}
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+{{!
+    The image comes first, so it is on top when the columns stack on phones; dir="rtl" shows it on the right.
+}}
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" dir="rtl">
 <tr>
-<td class="nl-col" valign="top">{{> mod_newsletter/email/article_body }}</td>
-{{#hasimage}}<td class="nl-col" width="180" valign="top" style="width: 180px; padding-left: 20px;"><img src="{{imageurl}}" alt="{{imagealt}}" width="180" style="display: block; width: 180px; max-width: 100%; height: auto; border: 0; border-radius: {{theme.radius}};"></td>{{/hasimage}}
+{{#hasimage}}<td class="nl-col" dir="ltr" width="180" valign="top" style="width: 180px; padding-left: 20px;"><img src="{{imageurl}}" alt="{{imagealt}}" width="180" style="display: block; width: 180px; max-width: 100%; height: auto; border: 0; border-radius: {{theme.radius}};"></td>{{/hasimage}}
+<td class="nl-col" dir="ltr" valign="top" style="text-align: left;">{{> mod_newsletter/email/article_body }}</td>
 </tr>
 </table>

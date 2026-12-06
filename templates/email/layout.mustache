@@ -30,6 +30,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="x-apple-disable-message-reformatting" content="">
+<meta name="color-scheme" content="light">
+<meta name="supported-color-schemes" content="light">
 <title>{{title}}</title>
 <style>
 body { margin: 0; padding: 0; }
@@ -39,8 +41,15 @@ img { -ms-interpolation-mode: bicubic; }
   .nl-pad { padding-left: 16px !important; padding-right: 16px !important; }
   .nl-col { display: block !important; width: 100% !important; max-width: 100% !important; padding: 0 0 12px 0 !important; }
   .nl-col img { width: 100% !important; height: auto !important; }
+  .nl-stack { display: block !important; width: auto !important; padding: 0 !important; }
+  .nl-stack-last { padding-bottom: 10px !important; }
 }
 </style>
+<!--[if mso]>
+<style>
+table, td { font-family: {{theme.font}}; font-size: 16px; color: {{theme.text}}; }
+</style>
+<![endif]-->
 </head>
 <body style="margin: 0; padding: 0; background-color: {{theme.background}};">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color: {{theme.background}};">

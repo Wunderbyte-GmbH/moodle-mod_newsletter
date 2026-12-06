@@ -154,7 +154,7 @@ final class send_newsletter_sections_test extends section_testcase {
         get_file_storage()->create_file_from_string([
             'contextid' => $contextid, 'component' => 'mod_newsletter', 'filearea' => 'logo',
             'itemid' => 0, 'filepath' => '/', 'filename' => 'logo.png',
-        ], 'png');
+        ], base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII='));
         $this->issue_with([['intro', ['text' => '<p>Hello</p>'], null]]);
 
         $this->send();

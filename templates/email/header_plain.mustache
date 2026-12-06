@@ -22,12 +22,12 @@
     Email markup: tables for layout, inline styles only.
 
     Example context (json):
-    {"title": "December news", "subtitle": "Issue 12", "logourl": "", "logoalt": "School news", "theme": {"font": "Helvetica, Arial, sans-serif", "headingfont": "Georgia, serif", "accent": "#0f766e", "text": "#1f2328", "muted": "#4b5563", "background": "#e6f2f0", "card": "#ecf7f5", "radius": "12px"} }
+    {"title": "December news", "subtitle": "Issue 12", "logourl": "", "logowidth": 96, "logoalt": "School news", "theme": {"font": "Helvetica, Arial, sans-serif", "headingfont": "Georgia, serif", "accent": "#0f766e", "text": "#1f2328", "muted": "#4b5563", "background": "#e6f2f0", "card": "#ecf7f5", "radius": "12px"} }
 }}
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
 <tr>
 <td align="center" style="padding: 16px 0; text-align: center; border-bottom: 2px solid {{theme.accent}};">
-{{#logourl}}<img src="{{logourl}}" alt="{{logoalt}}" height="48" style="display: block; margin: 0 auto 12px; height: 48px; width: auto; border: 0;">{{/logourl}}
+{{#logourl}}<div style="margin: 0 0 12px;"><img src="{{logourl}}" alt="{{logoalt}}" height="48"{{#logowidth}} width="{{logowidth}}"{{/logowidth}} style="display: block; margin: 0 auto; height: 48px; width: auto; border: 0;"></div>{{/logourl}}
 <div style="font-family: {{theme.headingfont}}; font-size: 28px; font-weight: bold; line-height: 1.2; color: {{theme.accent}};">{{title}}</div>
 {{#subtitle}}<div style="font-size: 14px; margin-top: 6px; color: {{theme.muted}};">{{subtitle}}</div>{{/subtitle}}
 </td>

@@ -219,6 +219,29 @@ final class issue_renderer_test extends section_testcase {
     }
 
     /**
+     * The logo gets a width that keeps its proportions, for mail clients that need one.
+     *
+     * @return void
+     */
+    public function test_header_logo_width(): void {
+        $context = \context_module::instance($this->module->cmid);
+        $image = imagecreatetruecolor(100, 50);
+        ob_start();
+        imagepng($image);
+        $png = ob_get_clean();
+        get_file_storage()->create_file_from_string([
+            'contextid' => $context->id, 'component' => 'mod_newsletter', 'filearea' => 'logo',
+            'itemid' => 0, 'filepath' => '/', 'filename' => 'logo.png',
+        ], $png);
+        $issue = $this->create_section_issue();
+        $section = $this->create_section($issue->id, 'header', ['title' => 'December news']);
+
+        $html = (new issue_renderer($this->newsletter, $issue))->render_section($section)->html;
+
+        $this->assertMatchesRegularExpression('~<img[^>]+height="48" width="96"~', $html);
+    }
+
+    /**
      * Text entered in plain fields is escaped; rich text is cleaned.
      *
      * @return void

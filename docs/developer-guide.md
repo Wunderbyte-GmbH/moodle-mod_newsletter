@@ -57,7 +57,19 @@ All output (composer preview, preview page, read page in Moodle, mail) comes fro
    `templates/email/layout.mustache`, adds the unsubscribe link and replaces the placeholders.
    Recipients whose language is installed get the issue rendered in their language.
 3. CSS is inline in the templates. The layout is table based, 600 px wide, with a media query
-   that stacks columns below 620 px.
+   that stacks columns below 620 px (class `nl-col`; `nl-stack` for table rows).
+
+Mail clients need some care in templates:
+
+- Spacing goes on table cells (`padding`); Outlook for Windows ignores padding and borders on
+  `div`, `p` and `a`, and `margin: auto`.
+- Images get a `width` attribute in pixels; Outlook ignores CSS widths on images.
+- Outlook does not pass fonts into nested tables; the layout sets the theme font on all cells for
+  Outlook only, so sections need not repeat it.
+- Buttons: padding on the link for other clients, `mso-padding-alt` on the cell for Outlook.
+- Mustache lint rejects `width`, `cellpadding`, `bgcolor`, `align` and `valign` as obsolete HTML.
+  Templates that need them are listed in `mustache_ignore_names` in
+  `.github/workflows/moodle-plugin-ci.yml`.
 
 Theme tokens (`render_context::get_tokens()`) are what templates use for colours, fonts and
 radius: `font`, `headingfont`, `accent`, `text`, `muted`, `background`, `card`, `radius`. The

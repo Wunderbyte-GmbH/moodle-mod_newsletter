@@ -34,7 +34,7 @@ Open the newsletter's **Settings** and expand **Design of section issues**.
 |---|---|
 | Template style | Classic, Fresh or Minimal. Each issue can choose another style. |
 | Accent colour | Colour of headings, links, buttons and the header banner, as a hex value such as `#0f766e`. Leave it empty for the colour of the template style. |
-| Logo | Shown in the header section. A logo with a transparent background works on every style. |
+| Logo | Shown in the header section, 48 pixels high. The *Colour banner* header shows it on the accent colour, the *Plain, centred* header on white: a white logo disappears there. |
 | Footer text | Who sends the newsletter, for example the name and address of your organisation. New footer sections start with this text. |
 
 The three template styles side by side, with the same accent colour:
@@ -168,6 +168,19 @@ subscribers who match the issue's conditions. Each recipient gets:
   link.
 
 ![A sent issue in a mail program](images/mail.png)
+
+### How mail programs show the issue
+
+The mail is built for Outlook, Gmail, Apple Mail and phones, and was checked against
+[Can I email](https://www.caniemail.com/). A few differences remain:
+
+- **Outlook for Windows** shows square corners instead of rounded ones.
+- **Phones** stack the columns of an article: the image comes first, then the text. The Gmail app
+  with an account that is not a Gmail account shows the desktop layout, scaled down.
+- **Dark mode**: the mail asks for its light colours. Some apps (Outlook.com, the Gmail app) still
+  darken it on their own.
+
+Use **Send test mail to me** to see an issue in your own mail program before it is sent.
 
 ## 10. Permissions
 

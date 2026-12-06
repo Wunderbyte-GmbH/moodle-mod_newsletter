@@ -42,6 +42,9 @@ class render_context {
     /** @var moodle_url|false|null the logo, false when there is none, null before looking. */
     private $logo = null;
 
+    /** @var array|null width and height of the logo image, when known. */
+    private $logosize = null;
+
     /**
      * Create the context.
      *
@@ -196,6 +199,10 @@ class render_context {
                 false
             );
             if ($file = reset($files)) {
+                $info = $file->get_imageinfo();
+                if ($info && !empty($info['width']) && !empty($info['height'])) {
+                    $this->logosize = [(int) $info['width'], (int) $info['height']];
+                }
                 $this->logo = moodle_url::make_pluginfile_url(
                     $file->get_contextid(),
                     'mod_newsletter',
@@ -207,6 +214,20 @@ class render_context {
             }
         }
         return $this->logo ?: null;
+    }
+
+    /**
+     * The width of the logo shown at the given height, so mail clients that need a width (Outlook) keep its proportions.
+     *
+     * @param int $height the height the logo is shown at
+     * @return int|null the width, or null when there is no logo or its size is unknown
+     */
+    public function get_logo_width(int $height): ?int {
+        if (!$this->get_logo_url() || !$this->logosize) {
+            return null;
+        }
+        [$width, $imageheight] = $this->logosize;
+        return max(1, (int) round($width * $height / $imageheight));
     }
 
     /**

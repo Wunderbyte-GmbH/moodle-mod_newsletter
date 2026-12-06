@@ -24,4 +24,8 @@
     Example context (json):
     {"text": "Example school<br>Main street 1", "theme": {"font": "Helvetica, Arial, sans-serif", "headingfont": "Georgia, serif", "accent": "#0f766e", "text": "#1f2328", "muted": "#4b5563", "background": "#e6f2f0", "card": "#ecf7f5", "radius": "12px"} }
 }}
-<div style="border-top: 1px solid #e3e6ea; padding-top: 16px; text-align: center; font-size: 12px; line-height: 1.7; color: {{theme.muted}};">{{{text}}}</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+<tr>
+<td align="center" style="border-top: 1px solid #e3e6ea; padding-top: 16px; text-align: center; font-family: {{theme.font}}; font-size: 12px; line-height: 1.7; color: {{theme.muted}};">{{{text}}}</td>
+</tr>
+</table>

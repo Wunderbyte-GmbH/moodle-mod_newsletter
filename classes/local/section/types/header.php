@@ -114,6 +114,7 @@ class header extends type {
             'title' => $title !== '' ? $title : format_string($context->get_newsletter()->get_instance()->name),
             'subtitle' => (string) ($content['subtitle'] ?? ''),
             'logourl' => $logo ? $logo->out(false) : '',
+            'logowidth' => $context->get_logo_width(48),
             'logoalt' => format_string($context->get_newsletter()->get_instance()->name),
         ];
     }

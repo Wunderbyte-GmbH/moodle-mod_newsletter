@@ -29,9 +29,9 @@
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="font-size: 14px;">
 {{#events}}
 <tr>
-<td valign="top" width="150" style="width: 150px; padding: 4px 12px 4px 0; color: {{theme.accent}}; font-weight: bold;">{{date}}</td>
-<td valign="top" style="padding: 4px 12px 4px 0;">{{#hasurl}}<a href="{{url}}" style="color: {{theme.text}};">{{name}}</a>{{/hasurl}}{{^hasurl}}{{name}}{{/hasurl}}</td>
-<td valign="top" style="padding: 4px 0; color: {{theme.muted}};">{{place}}</td>
+<td class="nl-stack" valign="top" width="150" style="width: 150px; padding: 4px 12px 4px 0; color: {{theme.accent}}; font-weight: bold;">{{date}}</td>
+<td class="nl-stack" valign="top" style="padding: 4px 12px 4px 0;">{{#hasurl}}<a href="{{url}}" style="color: {{theme.text}};">{{name}}</a>{{/hasurl}}{{^hasurl}}{{name}}{{/hasurl}}</td>
+<td class="nl-stack nl-stack-last" valign="top" style="padding: 4px 0; color: {{theme.muted}};">{{place}}</td>
 </tr>
 {{/events}}
 </table>
