@@ -1,14 +1,14 @@
 #
-# Whenever a new tag starting with "v" is pushed, add the tagged version
-# to the Moodle Plugins directory at https://moodle.org/plugins
+# Whenever a new tag starting with "v" is pushed, build the installable ZIP and attach it to a
+# GitHub release. Uploading it to the Moodle marketplace is done by hand: the marketplace no
+# longer accepts versions sent from GitHub.
 #
 # The ZIP that GitHub builds for a tag has the root directory "moodle-mod_newsletter-<tag>",
 # which Moodle refuses to install from ("rootdirinvalid"): the root directory has to be the
 # plugin name, "newsletter". So the package is built here with "git archive", which also leaves
-# out everything marked export-ignore in .gitattributes, attached to a GitHub release, and
-# that file is what the Plugins directory receives.
+# out everything marked export-ignore in .gitattributes.
 #
-name: Releasing in the Plugins directory
+name: Building the release package
 
 on:
   push:
@@ -29,15 +29,11 @@ permissions:
   contents: write
 
 jobs:
-  release-at-moodle-org:
+  release-package:
     runs-on: ubuntu-latest
     env:
       PLUGIN: mod_newsletter
       ROOTDIR: newsletter
-      CURL: curl -s
-      ENDPOINT: https://moodle.org/webservice/rest/server.php
-      TOKEN: ${{ secrets.MOODLE_ORG_TOKEN }}
-      FUNCTION: local_plugins_add_version
       GH_TOKEN: ${{ github.token }}
 
     steps:
@@ -87,31 +83,3 @@ jobs:
           else
             gh release create "${TAGNAME}" "${ZIPNAME}" --title "${TAGNAME}" --notes "See CHANGES.md for what changed." --verify-tag
           fi
-          ZIPURL="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/releases/download/${TAGNAME}/${ZIPNAME}"
-          echo "zipurl=${ZIPURL}" >> "$GITHUB_OUTPUT"
-
-      - name: Call the service function
-        id: add-version
-        env:
-          TAGNAME: ${{ steps.tag.outputs.name }}
-          ZIPURL: ${{ steps.release.outputs.zipurl }}
-        run: |
-          RESPONSE=$(${CURL} ${ENDPOINT} --data-urlencode "wstoken=${TOKEN}" \
-                                         --data-urlencode "wsfunction=${FUNCTION}" \
-                                         --data-urlencode "moodlewsrestformat=json" \
-                                         --data-urlencode "frankenstyle=${PLUGIN}" \
-                                         --data-urlencode "zipurl=${ZIPURL}" \
-                                         --data-urlencode "vcssystem=git" \
-                                         --data-urlencode "vcsrepositoryurl=${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}" \
-                                         --data-urlencode "vcstag=${TAGNAME}" \
-                                         --data-urlencode "changelogurl=${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/blob/${TAGNAME}/CHANGES.md" \
-                                         --data-urlencode "altdownloadurl=${ZIPURL}")
-          echo "response=${RESPONSE}" >> "$GITHUB_OUTPUT"
-
-      - name: Evaluate the response
-        id: evaluate-response
-        env:
-          RESPONSE: ${{ steps.add-version.outputs.response }}
-        run: |
-          jq <<< ${RESPONSE}
-          jq --exit-status ".id" <<< ${RESPONSE} > /dev/null
