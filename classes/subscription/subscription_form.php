@@ -51,8 +51,9 @@ class mod_newsletter_subscription_form extends \moodleform {
 
         $mform->addElement('hidden', 'id', $newsletter->get_course_module()->id);
         $mform->setType('id', PARAM_INT);
-        $mform->addElement('hidden', 'subscription', $subscription ? $subscription->id : 0);
-        $mform->setType('subscription', PARAM_INT);
+        // Same name as the URL parameter: on saving, view.php reads the subscription from it.
+        $mform->addElement('hidden', NEWSLETTER_PARAM_SUBSCRIPTION, $subscription ? $subscription->id : 0);
+        $mform->setType(NEWSLETTER_PARAM_SUBSCRIPTION, PARAM_INT);
         $mform->addElement('hidden', 'userid', $subscription ? $subscription->userid : 0);
         $mform->setType('userid', PARAM_INT);
         $mform->addElement('hidden', 'action', NEWSLETTER_ACTION_EDIT_SUBSCRIPTION);
