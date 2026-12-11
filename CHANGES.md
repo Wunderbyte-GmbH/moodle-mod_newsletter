@@ -1,4 +1,6 @@
-## Unreleased
+## Version 3.0.1 (2026120606)
+
+Requires Moodle 5.3. The same fixes are in 2.5.1 for Moodle 4.5 to 5.3.
 
 ### Fixes
 * Subscription management: email addresses are shown, searched and sorted only for people who may
