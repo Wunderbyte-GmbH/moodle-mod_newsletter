@@ -1,3 +1,10 @@
+## Unreleased
+
+### Fixes
+* Subscription management: email addresses are shown, searched and sorted only for people who may
+  see them (setting "Show user identity" and capability `moodle/site:viewuseridentity`); this
+  removes PHP warnings and a database error when sorting by email on PostgreSQL (#79).
+
 ## Version 3.0.0 (2026120605)
 
 Requires Moodle 5.3. For Moodle 4.5, use the branch `MOODLE_405_STABLE`.
