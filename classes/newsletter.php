@@ -1036,12 +1036,14 @@ class newsletter implements renderable {
         $pages = $this->calculate_pages($totalfiltered, $from, $count);
 
         $columns = [
-            NEWSLETTER_SUBSCRIPTION_LIST_COLUMN_EMAIL,
             NEWSLETTER_SUBSCRIPTION_LIST_COLUMN_NAME, NEWSLETTER_SUBSCRIPTION_LIST_COLUMN_HEALTH,
             NEWSLETTER_SUBSCRIPTION_LIST_COLUMN_BOUNCERATIO,
             NEWSLETTER_SUBSCRIPTION_LIST_COLUMN_TIMESUBSCRIBED,
             NEWSLETTER_SUBSCRIPTION_LIST_COLUMN_ACTIONS,
         ];
+        if ($this->can_view_subscriber_emails()) {
+            array_unshift($columns, NEWSLETTER_SUBSCRIPTION_LIST_COLUMN_EMAIL);
+        }
 
         $filterform = new \mod_newsletter\subscription\mod_newsletter_subscription_filter_form(
             'view.php',
@@ -2501,6 +2503,19 @@ class newsletter implements renderable {
     }
 
     /**
+     * Whether the current user sees the email addresses of subscribers.
+     *
+     * The subscription list shows the user identity fields the site allows this user to see, so
+     * the email address only when it is one of them (setting "Show user identity" and capability
+     * moodle/site:viewuseridentity).
+     *
+     * @return bool
+     */
+    public function can_view_subscriber_emails(): bool {
+        return in_array('email', \core_user\fields::get_identity_fields($this->get_context(), false), true);
+    }
+
+    /**
      * Obtains WHERE clause to filter results by defined search for view managesubscriptions
      *
      * @param array $getparams the search parameters
@@ -2539,8 +2554,12 @@ class newsletter implements renderable {
         if (!$count) {
             $sql .= " GROUP BY u.id, ns.id ";
         }
-        // Only the columns the filter form offers.
-        if (!$count && in_array($getparams['orderby'], ['lastname', 'firstname', 'email'], true)) {
+        // Only the columns the filter form offers, and email only where the query selects it.
+        $orderby = ['lastname', 'firstname'];
+        if ($this->can_view_subscriber_emails()) {
+            $orderby[] = 'email';
+        }
+        if (!$count && in_array($getparams['orderby'], $orderby, true)) {
             $sql .= " ORDER BY u." . $getparams['orderby'];
         }
 

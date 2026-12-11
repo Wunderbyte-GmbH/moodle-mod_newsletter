@@ -77,13 +77,11 @@ class mod_newsletter_subscription_filter_form extends \moodleform {
         $mform->setType('count', PARAM_INT);
         $mform->setDefault('count', 50);
 
-        $mform->addElement(
-            'select',
-            'orderby',
-            get_string('sortby'),
-            ['lastname' => get_string('lastname'), 'firstname' => get_string('firstname'),
-            'email' => get_string('email')]
-        );
+        $sortoptions = ['lastname' => get_string('lastname'), 'firstname' => get_string('firstname')];
+        if ($newsletter->can_view_subscriber_emails()) {
+            $sortoptions['email'] = get_string('email');
+        }
+        $mform->addElement('select', 'orderby', get_string('sortby'), $sortoptions);
 
         // Submit button does not use add_action_buttons because that adds
         // another fieldset which causes the CSS style to break in an unfixable
