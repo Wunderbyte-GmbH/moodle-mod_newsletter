@@ -1,3 +1,13 @@
+## Version 2.5.1 (2026120503)
+
+For Moodle 4.5 to 5.3.
+
+### Fixes
+* Saving a subscription on the edit subscription page failed with "invalidrecord" (#78).
+* Subscription management: email addresses are shown, searched and sorted only for people who may
+  see them (setting "Show user identity" and capability `moodle/site:viewuseridentity`); this
+  removes PHP warnings and a database error when sorting by email on PostgreSQL (#79).
+
 ## Version 2.5.0 (2026120502)
 
 For Moodle 4.5 to 5.3. This branch (`MOODLE_405_STABLE`) gets fixes only; new features such as
