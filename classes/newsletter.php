@@ -1699,8 +1699,9 @@ class newsletter implements renderable {
                 NEWSLETTER_PARAM_ACTION => NEWSLETTER_ACTION_MANAGE_SUBSCRIPTIONS,
             ]));
         } else if ($data = $mform->get_data()) {
-            // The form posts its own copy of the id: only the subscription checked above may change.
+            // Only the subscription checked above may change, whatever else the form posts.
             $data->subscription = $subscription->id;
+            $data->userid = $subscription->userid;
             $this->update_subscription($data);
             $url = new moodle_url(
                 '/mod/newsletter/view.php',

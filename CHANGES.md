@@ -4,6 +4,7 @@
 * Subscription management: email addresses are shown, searched and sorted only for people who may
   see them (setting "Show user identity" and capability `moodle/site:viewuseridentity`); this
   removes PHP warnings and a database error when sorting by email on PostgreSQL (#79).
+* Saving a subscription on the edit subscription page failed with "invalidrecord" (#78).
 
 ## Version 3.0.0 (2026120605)
 
